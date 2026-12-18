@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NORDE — Scandinavian AR Interior Designer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D AR Furniture & Room Studio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Cormorant Garamond for Editorial Scandinavian Feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ivory: '#F6F2EB',
+                        sand: '#EBE3D5',
+                        oat: '#D6C9B6',
+                        taupe: '#6E6256',
+                        oak: '#B87344',
+                        charcoal: '#1D1916',
+                        stone: '#3F3731',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Cormorant Garamond"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #F6F2EB;
+            color: #1D1916;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        /* Full-Screen Editorial Responsive Container */
+        #app-shell {
+            width: 100%;
+            min-height: 100vh;
+            background-color: #F6F2EB;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .screen-container {
+            flex: 1;
+            width: 100%;
+            padding-bottom: 100px;
+            scroll-behavior: smooth;
+        }
+        @media (min-width: 768px) {
+            .screen-container {
+                padding-bottom: 64px;
+            }
+        }
+        /* Subtle Scandinavian Card Hover */
+        .scandi-card {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease;
+        }
+        @media (hover: hover) {
+            .scandi-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 20px 35px -15px rgba(28, 27, 25, 0.08);
+            }
+        }
+        .scandi-card:active {
+            transform: scale(0.99);
+        }
+        /* Fullscreen AR Canvas Overlay */
+        #ar-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: #171412;
+            display: none;
+            flex-direction: column;
+        }
+        #ar-video-feed {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
+        }
+        #ar-canvas-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            touch-action: none;
+        }
+        .ar-hud {
+            position: relative;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .ar-interactive {
+            pointer-events: auto;
+        }
+        /* Toast notification */
+        #toast-box {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+        #toast-box.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- Custom Notification Toast -->
+    <div id="toast-box" class="fixed top-6 left-4 right-4 z-[100] pointer-events-none flex justify-center">
+        <div class="bg-charcoal text-ivory px-5 py-3.5 rounded-full shadow-2xl flex items-center gap-3 text-xs font-medium tracking-wide">
+            <i data-lucide="sparkles" class="w-4 h-4 text-oak shrink-0"></i>
+            <span id="toast-message">Notification</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- UNIFIED TOP EDITORIAL HEADER (ALL SCREENS) -->
+    <!-- ========================================== -->
+    <header class="sticky top-0 z-30 bg-ivory/90 backdrop-blur-xl border-b border-oat/60">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 h-18 py-4 flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group">
+                <div class="w-9 h-9 rounded-xl bg-charcoal flex items-center justify-center text-ivory transition group-hover:bg-stone">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <path d="M5 19V5l14 14V5"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-semibold tracking-[0.28em] text-base text-charcoal block leading-none">NORDE</span>
+                    <span class="text-[10px] tracking-[0.14em] text-taupe uppercase hidden sm:block mt-1">Scandinavian AR Living</span>
+                </div>
+            </button>
+
+            <!-- Desktop Navigation Links (Clean & Spacious) -->
+            <nav class="hidden md:flex items-center gap-8">
+                <button onclick="switchTab('home')" data-tab="home" class="top-nav-btn text-sm font-semibold text-charcoal transition hover:text-charcoal">Home</button>
+                <button onclick="switchTab('explore')" data-tab="explore" class="top-nav-btn text-sm font-medium text-taupe transition hover:text-charcoal">Catalogue (20)</button>
+                <button onclick="switchTab('myroom')" data-tab="myroom" class="top-nav-btn text-sm font-medium text-taupe transition hover:text-charcoal flex items-center gap-1.5">
+                    <span>My Room</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-oak"></span>
+                </button>
+                <button onclick="switchTab('saved')" data-tab="saved" class="top-nav-btn text-sm font-medium text-taupe transition hover:text-charcoal">Saved</button>
+                <button onclick="switchTab('profile')" data-tab="profile" class="top-nav-btn text-sm font-medium text-taupe transition hover:text-charcoal">Profile</button>
+            </nav>
+
+            <!-- Primary AR Studio CTA -->
+            <button onclick="launchARStudio()" class="px-4 sm:px-5 py-2.5 rounded-full bg-charcoal text-ivory text-xs font-semibold tracking-wide hover:bg-stone transition flex items-center gap-2 shadow-sm">
+                <i data-lucide="scan" class="w-4 h-4 text-oak"></i>
+                <span>Open AR Studio</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 1. HOME SCREEN (EDITORIAL WIDESCREEN)      -->
+    <!-- ========================================== -->
+    <main id="screen-home" class="screen-container">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-12 space-y-16">
+            
+            <!-- Split Editorial Hero Section -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sand border border-oat/80">
+                        <span class="w-2 h-2 rounded-full bg-oak"></span>
+                        <span class="text-[11px] uppercase tracking-[0.18em] text-stone font-semibold">Nordic Collection 2026</span>
+                    </div>
+
+                    <h1 class="font-serif text-4xl sm:text-5xl lg:text-[56px] leading-[1.08] font-medium text-charcoal">
+                        Make your space feel like home.
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-stone font-normal leading-relaxed max-w-md">
+                        Experience minimalist Scandinavian craftsmanship inside your own living space. Visualize true-to-scale 3D furniture in Augmented Reality before you decide.
+                    </p>
+
+                    <div class="pt-2 flex flex-wrap items-center gap-3.5">
+                        <button onclick="launchARStudio()" class="px-7 py-4 bg-charcoal text-ivory font-semibold text-sm rounded-2xl shadow-lg hover:bg-stone transition flex items-center gap-2.5">
+                            <i data-lucide="box" class="w-4 h-4 text-oak"></i>
+                            <span>Start Designing</span>
+                        </button>
+                        <button onclick="switchTab('explore')" class="px-6 py-4 bg-sand text-charcoal font-semibold text-sm rounded-2xl hover:bg-oat transition">
+                            Browse Collection
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Large Serene Living Room Hero Imagery -->
+                <div class="lg:col-span-7">
+                    <div class="relative rounded-[28px] overflow-hidden bg-sand aspect-[16/11] shadow-md">
+                        <img src="https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1400&q=85" 
+                             onerror="this.src='https://placehold.co/1200x820/E5DDD0/1C1B19?text=NORDE+Scandinavian+Living'"
+                             alt="Scandinavian Living Room" 
+                             class="w-full h-full object-cover">
+                        <div class="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-auto bg-ivory/90 backdrop-blur-md px-4 py-3 rounded-2xl border border-white/60 shadow-sm flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-sand flex items-center justify-center text-charcoal shrink-0">
+                                <i data-lucide="layers" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs font-semibold text-charcoal">Markerless AR Surface Tracking</p>
+                                <p class="text-[11px] text-taupe">Real-time floor & vertical wall placement</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Featured Furniture Collection (Clean 4-Column Grid) -->
+            <section>
+                <div class="flex items-end justify-between mb-6">
+                    <div>
+                        <span class="text-[11px] uppercase tracking-[0.18em] text-taupe font-semibold">Curated Selection</span>
+                        <h2 class="font-serif text-2xl sm:text-3xl font-medium text-charcoal mt-1">Featured Collection</h2>
+                    </div>
+                    <button onclick="switchTab('explore')" class="text-xs font-semibold text-charcoal hover:text-taupe transition flex items-center gap-1.5">
+                        <span>Explore all 20 pieces</span>
+                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <div id="home-featured-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </section>
+
+            <!-- Architectural Spotlight Banner (Scandinavian Window) -->
+            <section>
+                <div onclick="openProductDetail('prod-10')" class="scandi-card cursor-pointer rounded-[28px] bg-sand/80 p-6 sm:p-8 border border-oat/80 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div class="md:col-span-4 aspect-[16/10] rounded-2xl overflow-hidden bg-white">
+                        <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=85"
+                             onerror="this.src='https://placehold.co/600x400/E5DDD0/1C1B19?text=Scandinavian+Window'"
+                             alt="Scandinavian Window" class="w-full h-full object-cover">
+                    </div>
+                    <div class="md:col-span-6 space-y-2">
+                        <span class="inline-block px-2.5 py-1 rounded-full bg-ivory text-[10px] uppercase tracking-widest text-oak font-bold">Architectural Wall Element</span>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-medium text-charcoal">Scandinavian Floor-to-Ceiling Window</h3>
+                        <p class="text-sm text-stone leading-relaxed">
+                            Unlike standard movable furniture, this virtual architectural frame automatically detects and snaps onto vertical walls in AR to preview natural Nordic daylight in your room.
+                        </p>
+                    </div>
+                    <div class="md:col-span-2 flex md:justify-end">
+                        <span class="px-5 py-3 rounded-xl bg-charcoal text-ivory text-xs font-semibold inline-flex items-center gap-2">
+                            <span>Inspect</span>
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Popular Living Room & Recently Viewed (Balanced 2-Section Layout) -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+                <div class="lg:col-span-8">
+                    <div class="flex items-baseline justify-between mb-5">
+                        <h2 class="font-serif text-2xl font-medium text-charcoal">Popular Living Room</h2>
+                        <span class="text-xs text-taupe">Bestselling Essentials</span>
+                    </div>
+                    <div id="home-popular-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4">
+                    <div class="flex items-baseline justify-between mb-5">
+                        <h2 class="font-serif text-2xl font-medium text-charcoal">Recently Viewed</h2>
+                        <span class="text-xs text-taupe">History</span>
+                    </div>
+                    <div id="home-recent-list" class="space-y-3.5">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. EXPLORE / FURNITURE CATALOGUE SCREEN    -->
+    <!-- ========================================== -->
+    <main id="screen-explore" class="screen-container hidden">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-10">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-oat/70">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.18em] text-taupe font-semibold">Complete Collection</p>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-medium text-charcoal mt-1">Furniture & Objects</h1>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" id="catalogue-filters">
+                    <button onclick="filterCatalogue('All')" class="cat-pill active px-4 py-2 rounded-full text-xs font-semibold bg-charcoal text-ivory transition shrink-0">All (20)</button>
+                    <button onclick="filterCatalogue('Seating')" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-sand text-stone hover:bg-oat transition shrink-0">Seating</button>
+                    <button onclick="filterCatalogue('Tables & Storage')" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-sand text-stone hover:bg-oat transition shrink-0">Tables & Storage</button>
+                    <button onclick="filterCatalogue('Lighting & Decor')" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-sand text-stone hover:bg-oat transition shrink-0">Lighting & Decor</button>
+                    <button onclick="filterCatalogue('Architecture')" class="cat-pill px-4 py-2 rounded-full text-xs font-medium bg-sand text-stone hover:bg-oat transition shrink-0">Wall & Wallpaper</button>
+                </div>
+            </div>
+
+            <section class="pt-8">
+                <div id="catalogue-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <!-- 10 Products injected here -->
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 3. PRODUCT DETAILS SCREEN                  -->
+    <!-- ========================================== -->
+    <main id="screen-detail" class="screen-container hidden bg-ivory">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-12 pt-6 sm:pt-10">
+            <div class="flex items-center justify-between mb-6">
+                <button onclick="closeProductDetail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-sand text-charcoal text-xs font-semibold hover:bg-oat transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Back to Collection</span>
+                </button>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs uppercase tracking-[0.16em] font-semibold text-taupe" id="detail-category-label">Seating</span>
+                    <button onclick="toggleSaveCurrentProduct()" id="detail-save-btn" class="w-10 h-10 rounded-full bg-sand flex items-center justify-center text-charcoal hover:bg-oat transition">
+                        <i data-lucide="heart" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="detail-content">
+                <!-- Populated dynamically in 2-column desktop editorial layout -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 4. MY ROOM (SAVED DESIGNS) SCREEN          -->
+    <!-- ========================================== -->
+    <main id="screen-myroom" class="screen-container hidden">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-10 space-y-8">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-oat/70">
+                <div>
+                    <p class="text-[11px] uppercase tracking-[0.18em] text-taupe font-semibold">Studio Workspace</p>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-medium text-charcoal mt-1">My Room Designs</h1>
+                </div>
+                <button onclick="launchARStudio(null, true)" class="px-5 py-3 rounded-2xl bg-charcoal text-ivory text-xs font-semibold flex items-center justify-center gap-2 shadow-sm hover:bg-stone transition">
+                    <i data-lucide="plus" class="w-4 h-4 text-oak"></i>
+                    <span>Create New Empty Room</span>
+                </button>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-semibold uppercase tracking-widest text-taupe mb-4">Saved Room Layouts</h2>
+                <div id="saved-rooms-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Saved room cards rendered here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 5. SAVED WISHLIST SCREEN                   -->
+    <!-- ========================================== -->
+    <main id="screen-saved" class="screen-container hidden">
+        <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-8 sm:pt-10 space-y-8">
+            <div class="pb-6 border-b border-oat/70">
+                <p class="text-[11px] uppercase tracking-[0.18em] text-taupe font-semibold">Wishlist</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-medium text-charcoal mt-1">Saved Pieces</h1>
+            </div>
+
+            <div id="saved-products-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Saved items rendered here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 6. PROFILE SCREEN                          -->
+    <!-- ========================================== -->
+    <main id="screen-profile" class="screen-container hidden">
+        <div class="max-w-3xl mx-auto px-5 sm:px-8 pt-8 sm:pt-10 space-y-8">
+            <div class="pb-6 border-b border-oat/70">
+                <p class="text-[11px] uppercase tracking-[0.18em] text-taupe font-semibold">Account & AR Calibration</p>
+                <h1 class="font-serif text-3xl sm:text-4xl font-medium text-charcoal mt-1">Studio Profile</h1>
+            </div>
+
+            <!-- User Profile Card -->
+            <div class="flex items-center gap-5 bg-sand/80 p-6 rounded-3xl border border-oat/80">
+                <div class="w-16 h-16 rounded-2xl bg-charcoal text-ivory flex items-center justify-center font-serif text-2xl shrink-0">
+                    AL
+                </div>
+                <div>
+                    <h2 class="text-lg font-semibold text-charcoal">Astrid Lindqvist</h2>
+                    <p class="text-xs text-stone mt-0.5">Scandinavian Interior Designer • Stockholm / Kuala Lumpur</p>
+                    <span class="inline-block mt-2 px-3 py-1 rounded-full bg-ivory text-[10px] font-semibold text-charcoal border border-oat">
+                        AR Foundation / WebXR Ready
+                    </span>
+                </div>
+            </div>
+
+            <!-- Room & AR Calibration Preferences -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-semibold uppercase tracking-widest text-taupe">AR Engine Preferences</h3>
+                <div class="bg-sand/60 rounded-3xl border border-oat/80 divide-y divide-oat/60 overflow-hidden">
+                    <div class="p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-charcoal">Measurement Units</p>
+                            <p class="text-xs text-taupe mt-0.5">Display furniture dimensions in metric centimeters</p>
+                        </div>
+                        <span class="text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-ivory text-charcoal">Metric (cm)</span>
+                    </div>
+                    <div class="p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-charcoal">Rear Camera Lock</p>
+                            <p class="text-xs text-taupe mt-0.5">Strictly uses back camera lens (blocks front selfie camera)</p>
+                        </div>
+                        <span class="text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-charcoal text-ivory">Back Camera</span>
+                    </div>
+                    <div class="p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-semibold text-charcoal">Vertical Wall Plane Snapping</p>
+                            <p class="text-xs text-taupe mt-0.5">Auto-align Scandinavian Window onto room walls</p>
+                        </div>
+                        <span class="text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-charcoal text-ivory">Enabled</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button onclick="resetAllDemoData()" class="px-6 py-3.5 rounded-2xl border border-oat text-xs font-semibold text-stone hover:bg-sand transition">
+                    Restore Default Catalogue & Sample Rooms
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MOBILE BOTTOM NAVIGATION BAR (<768px ONLY) -->
+    <!-- ========================================== -->
+    <nav id="bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-ivory/95 backdrop-blur-xl border-t border-oat/80 px-2 py-2 flex items-center justify-around z-30">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn active flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-charcoal transition">
+            <i data-lucide="home" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold">Home</span>
+        </button>
+        <button onclick="switchTab('explore')" data-tab="explore" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-taupe hover:text-charcoal transition">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Explore</span>
+        </button>
+        <button onclick="switchTab('myroom')" data-tab="myroom" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-taupe hover:text-charcoal transition">
+            <div class="relative">
+                <i data-lucide="box" class="w-5 h-5"></i>
+                <span class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-oak"></span>
+            </div>
+            <span class="text-[10px] font-medium">My Room</span>
+        </button>
+        <button onclick="switchTab('saved')" data-tab="saved" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-taupe hover:text-charcoal transition">
+            <i data-lucide="heart" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Saved</span>
+        </button>
+        <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-taupe hover:text-charcoal transition">
+            <i data-lucide="user" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Profile</span>
+        </button>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- FULLSCREEN AR ROOM DESIGNER OVERLAY        -->
+    <!-- ========================================== -->
+    <div id="ar-overlay">
+        <!-- Live Camera Video Stream -->
+        <video id="ar-video-feed" autoplay playsinline muted></video>
+        
+        <!-- 3D Three.js Interactive Canvas -->
+        <div id="ar-canvas-container"></div>
+
+        <!-- Minimal Top AR HUD -->
+        <div class="ar-hud max-w-7xl w-full mx-auto px-4 sm:px-8 pt-5 flex items-center justify-between gap-3">
+            <button onclick="closeARStudio()" class="ar-interactive px-4 py-2.5 rounded-full bg-charcoal/75 backdrop-blur-md text-ivory text-xs font-semibold flex items-center gap-2 border border-white/15 hover:bg-charcoal transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Exit</span>
+            </button>
+
+            <!-- Compact Status & Studio Mode Pill -->
+            <div class="ar-interactive flex items-center gap-2.5 bg-charcoal/75 backdrop-blur-md px-4 py-2 rounded-full border border-white/15 text-ivory">
+                <span id="ar-status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="ar-status-text" class="text-xs font-medium tracking-wide hidden sm:inline">Surfaces Ready</span>
+                <span class="text-white/20 hidden sm:inline">|</span>
+                <button onclick="toggleAREnvironmentMode()" id="ar-env-toggle" class="text-xs text-oak font-semibold flex items-center gap-1.5 hover:underline">
+                    <i data-lucide="video" class="w-3.5 h-3.5"></i>
+                    <span id="ar-env-label">3D Room Studio</span>
+                </button>
+            </div>
+
+            <div class="ar-interactive flex items-center gap-2">
+                <button onclick="undoARAction()" title="Undo" class="w-9 h-9 rounded-full bg-charcoal/75 backdrop-blur-md text-ivory border border-white/15 flex items-center justify-center hover:bg-charcoal transition">
+                    <i data-lucide="undo-2" class="w-4 h-4"></i>
+                </button>
+                <button onclick="resetARRoom()" title="Reset Room" class="w-9 h-9 rounded-full bg-charcoal/75 backdrop-blur-md text-ivory border border-white/15 flex items-center justify-center hover:bg-charcoal transition">
+                    <i data-lucide="refresh-ccw" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openSaveRoomModal()" class="px-4 py-2.5 rounded-full bg-ivory text-charcoal text-xs font-semibold shadow-lg hover:bg-sand transition flex items-center gap-1.5">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Save</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Unobtrusive Guidance Badge -->
+        <div class="ar-hud flex justify-center mt-2.5 px-4">
+            <div id="ar-placement-hint" class="bg-charcoal/55 backdrop-blur-sm px-3.5 py-1 rounded-full text-[11px] text-ivory/85">
+                Tap floor anchor or select an item to edit
+            </div>
+        </div>
+
+        <!-- Spacious Center Viewport -->
+        <div class="flex-1"></div>
+
+        <!-- Clean Floating Bottom HUD (No Bulky Trays Blocking View) -->
+        <div class="ar-hud max-w-2xl w-full mx-auto px-4 pb-5 space-y-2.5">
+            
+            <!-- Contextual Floating Edit Pill (Appears ONLY when a piece of furniture is selected) -->
+            <div id="ar-customise-panel" class="hidden transition-all">
+                <div class="ar-interactive bg-charcoal/85 backdrop-blur-xl rounded-3xl p-3 sm:px-4 shadow-2xl border border-white/15 space-y-2.5">
+                    <!-- Top Row: Item Title, Colour Swatches & Dismiss -->
+                    <div class="flex items-center justify-between gap-2 px-1">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-ivory truncate" id="ar-selected-name">Scandinavian Sofa</span>
+                                <span class="text-[10px] font-medium text-oak shrink-0" id="ar-selected-scale">100%</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <div id="ar-variant-swatches" class="flex items-center gap-1.5">
+                                <!-- Swatches injected dynamically -->
+                            </div>
+                            <button onclick="selectARObject(null)" title="Done editing" class="ml-1 w-6 h-6 rounded-full bg-white/10 text-ivory/80 hover:bg-white/20 flex items-center justify-center">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Row: Compact Segmented Transform Tools -->
+                    <div class="flex items-center gap-1 bg-white/10 p-1 rounded-2xl">
+                        <button onclick="setARTransformMode('move')" data-tool="move" class="ar-tool-btn active flex-1 py-1.5 px-2 rounded-xl bg-ivory text-charcoal flex items-center justify-center gap-1.5 text-[11px] font-semibold transition">
+                            <i data-lucide="move" class="w-3.5 h-3.5"></i>
+                            <span>Move</span>
+                        </button>
+                        <button onclick="setARTransformMode('rotate')" data-tool="rotate" class="ar-tool-btn flex-1 py-1.5 px-2 rounded-xl text-ivory/85 hover:bg-white/10 flex items-center justify-center gap-1.5 text-[11px] font-medium transition">
+                            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                            <span>Rotate 360°</span>
+                        </button>
+                        <button onclick="spinSelected360()" title="360° Spin Preview" class="py-1.5 px-2.5 rounded-xl text-oak hover:bg-white/10 flex items-center justify-center gap-1 text-[11px] font-semibold transition">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>360°</span>
+                        </button>
+                        <button onclick="setARTransformMode('resize')" data-tool="resize" class="ar-tool-btn flex-1 py-1.5 px-2 rounded-xl text-ivory/85 hover:bg-white/10 flex items-center justify-center gap-1.5 text-[11px] font-medium transition">
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            <span>Resize</span>
+                        </button>
+                        <div class="w-px h-4 bg-white/15 mx-0.5"></div>
+                        <button onclick="duplicateSelectedARObject()" title="Duplicate" class="p-1.5 px-2.5 rounded-xl text-ivory/85 hover:bg-white/10 flex items-center justify-center transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteSelectedARObject()" title="Delete" class="p-1.5 px-2.5 rounded-xl text-rose-300 hover:bg-rose-500/20 flex items-center justify-center transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collapsible Furniture Drawer (Hidden by default so 3D room stays unobstructed) -->
+            <div id="ar-drawer-panel" class="hidden ar-interactive bg-ivory/95 backdrop-blur-xl rounded-3xl p-4 shadow-2xl border border-oat">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <div>
+                        <span class="text-xs font-bold text-charcoal">NORDE Collection (20)</span>
+                        <span class="text-[11px] text-taupe ml-2" id="ar-item-count">0 items placed</span>
+                    </div>
+                    <button onclick="toggleARFurnitureDrawer(false)" class="w-7 h-7 rounded-full bg-sand text-charcoal flex items-center justify-center hover:bg-oat transition">
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div id="ar-furniture-strip" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                    <!-- 10 Furniture thumbnails for instant AR placement -->
+                </div>
+            </div>
+
+            <!-- Single Clean Floating Action Trigger -->
+            <div id="ar-drawer-trigger-wrap" class="flex justify-center items-center gap-2.5">
+                <button onclick="toggleARFurnitureDrawer(true)" class="ar-interactive px-6 py-3.5 rounded-full bg-ivory/95 backdrop-blur-xl text-charcoal text-xs font-semibold shadow-2xl border border-oat hover:bg-sand transition flex items-center gap-2.5">
+                    <i data-lucide="plus" class="w-4 h-4 text-oak"></i>
+                    <span>Add Furniture</span>
+                    <span id="ar-trigger-badge" class="px-2 py-0.5 rounded-full bg-sand text-[10px] font-bold text-stone">0</span>
+                </button>
+                <button onclick="toggleRoom360Orbit()" id="ar-room-360-btn" class="ar-interactive px-4 py-3.5 rounded-full bg-charcoal/85 backdrop-blur-xl text-ivory text-xs font-semibold shadow-2xl border border-white/15 hover:bg-charcoal transition flex items-center gap-1.5">
+                    <i data-lucide="compass" class="w-4 h-4 text-oak"></i>
+                    <span>360° View</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Save Room Modal Inside AR -->
+        <div id="ar-save-modal" class="hidden fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-6 ar-interactive">
+            <div class="bg-ivory rounded-3xl p-7 w-full max-w-md shadow-2xl border border-oat">
+                <h3 class="font-serif text-2xl font-medium text-charcoal">Save Room Layout</h3>
+                <p class="text-xs text-stone mt-1.5">Name your NORDE interior arrangement to revisit or edit later.</p>
+                <input type="text" id="save-room-name-input" placeholder="e.g., Sunny Morning Living Room" 
+                       class="mt-4 w-full px-4 py-3.5 rounded-2xl bg-sand border border-oat text-sm text-charcoal focus:outline-none focus:border-charcoal">
+                <div class="mt-6 flex gap-3">
+                    <button onclick="closeSaveRoomModal()" class="flex-1 py-3 rounded-xl bg-sand text-charcoal text-xs font-semibold hover:bg-oat transition">Cancel</button>
+                    <button onclick="confirmSaveRoom()" class="flex-1 py-3 rounded-xl bg-charcoal text-ivory text-xs font-semibold hover:bg-stone transition">Save Design</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rename Room Modal (in My Room screen) -->
+    <div id="rename-room-modal" class="hidden fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-6">
+        <div class="bg-ivory rounded-3xl p-7 w-full max-w-md shadow-2xl border border-oat">
+            <h3 class="font-serif text-2xl font-medium text-charcoal">Rename Design</h3>
+            <input type="text" id="rename-room-input" class="mt-4 w-full px-4 py-3.5 rounded-2xl bg-sand border border-oat text-sm text-charcoal focus:outline-none focus:border-charcoal">
+            <div class="mt-6 flex gap-3">
+                <button onclick="closeRenameModal()" class="flex-1 py-3 rounded-xl bg-sand text-charcoal text-xs font-semibold hover:bg-oat transition">Cancel</button>
+                <button onclick="confirmRenameRoom()" class="flex-1 py-3 rounded-xl bg-charcoal text-ivory text-xs font-semibold hover:bg-stone transition">Update Name</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// 1. PRODUCT CATALOGUE DATA (20 CURATED SCANDINAVIAN PIECES + WALLPAPER)
+// ============================================================================
+const PRODUCTS = [
+    {
+        id: 'prod-1',
+        name: 'Scandinavian 3-Seater Sofa',
+        category: 'Seating',
+        placementType: 'floor',
+        price: 1290,
+        shortDesc: 'Cream beige woven fabric with solid European oak tapered legs.',
+        description: 'Crafted for serene everyday living, the Söderhamn-inspired 3-seater features deep pocket-spring cushions wrapped in breathable cream beige linen-blend upholstery and supported by FSC-certified solid natural oak legs.',
+        dimensions: 'W 220 × D 92 × H 78 cm',
+        material: 'Organic Cotton-Linen Blend, Solid White Oak',
+        image: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: true,
+        variants: [
+            { name: 'Warm Oat', hex: '#D6C7B2', accent: '#A68260' },
+            { name: 'Caramel Linen', hex: '#B99372', accent: '#7A5B43' },
+            { name: 'Roasted Espresso', hex: '#5E4D42', accent: '#3B2F28' }
+        ],
+        specs: ['Seat height: 43 cm', 'Martindale abrasion: 45,000 cycles', 'Removable washable cushion covers']
+    },
+    {
+        id: 'prod-2',
+        name: 'Accent Armchair',
+        category: 'Seating',
+        placementType: 'floor',
+        price: 540,
+        shortDesc: 'Soft tactile boucle upholstery with a sculptural curved silhouette.',
+        description: 'An inviting lounge companion featuring rich warm wool-blend boucle over a continuous curved backrest. Designed to soften architectural corners and bring warmth to reading nooks.',
+        dimensions: 'W 78 × D 76 × H 74 cm',
+        material: 'Wool-Blend Boucle, Kiln-Dried Birch Frame',
+        image: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: true,
+        variants: [
+            { name: 'Sandstone Boucle', hex: '#D8C9B4', accent: '#A68260' },
+            { name: 'Terracotta Clay', hex: '#A96B52', accent: '#6B4030' },
+            { name: 'Dark Umber Wool', hex: '#4B413B', accent: '#2D2622' }
+        ],
+        specs: ['360° concealed swivel base', 'High-resilience foam core', 'No assembly required']
+    },
+    {
+        id: 'prod-3',
+        name: 'Minimalist Coffee Table',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 380,
+        shortDesc: 'Natural oak wood with softly rounded rectangular edges.',
+        description: 'A celebration of honest Nordic joinery. Precision-milled from pale European oak with a matte hardwax oil finish that preserves the natural grain while resisting daily spills.',
+        dimensions: 'W 120 × D 65 × H 38 cm',
+        material: 'Solid European White Oak, Matte Hardwax Oil',
+        image: 'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: true,
+        variants: [
+            { name: 'Honey Oak', hex: '#B89268', accent: '#96724B' },
+            { name: 'Toasted Ash', hex: '#C7B093', accent: '#A38B6E' },
+            { name: 'Smoked Walnut', hex: '#684B37', accent: '#473224' }
+        ],
+        specs: ['Tabletop thickness: 2.8 cm', 'Beveled safety corners', 'Max load capacity: 50 kg']
+    },
+    {
+        id: 'prod-4',
+        name: 'Modern TV Console',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 690,
+        shortDesc: 'Warm oak finish with concealed soft-close storage compartments.',
+        description: 'Low-profile media credenza engineered to keep cables and electronics discreetly tucked away behind push-to-open slatted oak doors and ventilated rear channels.',
+        dimensions: 'W 180 × D 42 × H 48 cm',
+        material: 'Light Oak Veneer, Solid Oak Base',
+        image: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: true,
+        variants: [
+            { name: 'Warm Oak', hex: '#BA946C', accent: '#DFD3C2' },
+            { name: 'Chestnut & Clay', hex: '#8A674C', accent: '#C8B8A4' }
+        ],
+        specs: ['Fits TVs up to 80 inches', 'Integrated cable management', 'Soft-close hinges']
+    },
+    {
+        id: 'prod-5',
+        name: 'Open Bookshelf',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 460,
+        shortDesc: 'Natural wooden shelves in an airy, minimalist vertical frame.',
+        description: 'Architectural open shelving that doubles as a light-filtering room divider or against-the-wall gallery for art monographs, ceramics, and everyday treasures.',
+        dimensions: 'W 85 × D 34 × H 185 cm',
+        material: 'Solid Natural Ash & Oak Veneer',
+        image: 'https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Golden Oak', hex: '#B58F66', accent: '#8F6D48' },
+            { name: 'Roasted Walnut', hex: '#70533E', accent: '#4F392A' }
+        ],
+        specs: ['5 fixed architectural tiers', 'Wall-anchor kit included', '25 kg load per shelf']
+    },
+    {
+        id: 'prod-6',
+        name: 'Floor Lamp',
+        category: 'Lighting & Decor',
+        placementType: 'floor',
+        price: 245,
+        shortDesc: 'Warm 2700K ambient lighting on a slender brushed brass or matte black stem.',
+        description: 'Designed to cast a tranquil evening glow across living spaces. Features a spun-metal dome shade and integrated rotary dimmer switch.',
+        dimensions: 'Ø 32 × H 152 cm',
+        material: 'Powder-Coated Steel / Brushed Brass',
+        image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: false,
+        variants: [
+            { name: 'Aged Brass', hex: '#B08B46', accent: '#FFD996' },
+            { name: 'Espresso Bronze', hex: '#382E28', accent: '#FFD285' }
+        ],
+        specs: ['2700K Warm LED included', '2.5m woven fabric cord', 'Stepless rotary dimmer']
+    },
+    {
+        id: 'prod-7',
+        name: 'Minimalist Side Table',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 175,
+        shortDesc: 'Compact sculptural wooden pedestal table for sofas and armchairs.',
+        description: 'Lightweight yet sturdy accent table crafted with a turned solid oak column and raised tray rim to keep morning coffee cups secure.',
+        dimensions: 'Ø 44 × H 52 cm',
+        material: 'Solid Turned Oak',
+        image: 'https://images.unsplash.com/photo-1532372320572-cda25653a26d?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Warm Oak', hex: '#BA946C', accent: '#99744F' },
+            { name: 'Clay Taupe', hex: '#9E8E7E', accent: '#7A6C5E' }
+        ],
+        specs: ['Weight: 4.8 kg', 'Raised 8mm edge lip', 'Felt floor protectors']
+    },
+    {
+        id: 'prod-8',
+        name: 'Large Area Rug',
+        category: 'Lighting & Decor',
+        placementType: 'floor',
+        price: 420,
+        shortDesc: 'Hand-loomed warm oatmeal and sand textured wool-cotton flatweave.',
+        description: 'Anchors your seating arrangement with quiet geometric texture and acoustic softness. Handwoven by skilled artisans using undyed New Zealand wool.',
+        dimensions: 'W 200 × L 300 cm',
+        material: '80% Undyed Wool, 20% Organic Cotton',
+        image: 'https://images.unsplash.com/photo-1600166898405-da9535204843?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: true,
+        variants: [
+            { name: 'Warm Oatmeal Weave', hex: '#D8CCB8', accent: '#BFA98E' },
+            { name: 'Toasted Sand Ribbed', hex: '#C2AE93', accent: '#9E886D' },
+            { name: 'Earthy Mocha Grid', hex: '#9E8E7B', accent: '#7D6E5D' }
+        ],
+        specs: ['Pile height: 12 mm', 'Underfloor heating compatible', 'Reversible flatweave']
+    },
+    {
+        id: 'prod-9',
+        name: 'Indoor Potted Plant',
+        category: 'Lighting & Decor',
+        placementType: 'floor',
+        price: 135,
+        shortDesc: 'Lush botanical olive & ficus foliage in a matte stoneware planter.',
+        description: 'Brings biophilic calm indoors without maintenance worries. Paired with a hand-thrown matte stoneware ceramic pot resting on a low oak plinth.',
+        dimensions: 'Ø 36 × H 125 cm',
+        material: 'Botanical Foliage, Matte Stoneware Ceramic',
+        image: 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Sandstone Ceramic', hex: '#D6C7B2', accent: '#4A6344' },
+            { name: 'Terracotta Clay Pot', hex: '#B07458', accent: '#3D5738' }
+        ],
+        specs: ['UV-resistant botanical leaves', 'Weighted stoneware base', 'Indoor use']
+    },
+    {
+        id: 'prod-10',
+        name: 'Scandinavian Window',
+        category: 'Architecture',
+        placementType: 'wall',
+        price: 980,
+        shortDesc: 'Floor-to-ceiling architectural window frame in warm natural oak.',
+        description: 'A virtual architectural element designed to snap seamlessly onto vertical room walls in AR. Visualize how floor-to-ceiling Nordic mullions and warm daylight transform your interior.',
+        dimensions: 'W 160 × H 230 × D 12 cm',
+        material: 'Natural White Oak Frame, Low-Iron Clear Glass',
+        image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: false,
+        variants: [
+            { name: 'Warm Natural Oak', hex: '#BA946C', accent: '#F5E4C8' },
+            { name: 'Smoked Teak', hex: '#7D5C43', accent: '#F5E4C8' },
+            { name: 'Espresso Bronze', hex: '#332B26', accent: '#F5E4C8' }
+        ],
+        specs: ['Wall-mounted architectural element', 'Snaps to vertical wall planes in AR', 'Triple-pane acoustic profile']
+    },
+    {
+        id: 'prod-11',
+        name: 'Scandinavian Textured Wallpaper',
+        category: 'Architecture',
+        placementType: 'wall',
+        price: 190,
+        shortDesc: 'Vertical ribbed linen & slatted acoustic wallcovering panel.',
+        description: 'Transform plain walls instantly with warm Nordic woven grasscloth and vertical architectural wainscoting strips. Snaps flush against your wall surface in AR.',
+        dimensions: 'W 320 × H 280 cm (Full Feature Wall)',
+        material: 'Non-Woven Organic Linen & Acoustic Felt',
+        image: 'https://images.unsplash.com/photo-1615529328331-f8917597711f?auto=format&fit=crop&w=800&q=85',
+        featured: true,
+        popular: true,
+        variants: [
+            { name: 'Warm Clay Linen', hex: '#CBBBA6', accent: '#B5A28B' },
+            { name: 'Sage Moss Weave', hex: '#98A18E', accent: '#7F8875' },
+            { name: 'Terracotta Plaster', hex: '#B8846C', accent: '#9E6C55' }
+        ],
+        specs: ['Snaps directly to room wall', 'Paste-the-wall matte finish', 'Acoustic warmth & texture']
+    },
+    {
+        id: 'prod-12',
+        name: 'Nordic Oak Dining Table',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 890,
+        shortDesc: 'Round solid European oak dining table with sculpted pedestal base.',
+        description: 'Designed to foster intimate conversation around warm meals. Crafted from sustainably harvested European white oak with a smooth chamfered tabletop.',
+        dimensions: 'Ø 130 × H 75 cm',
+        material: 'Solid European White Oak',
+        image: 'https://images.unsplash.com/photo-1577140917170-285929fb55b7?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Honey Oak', hex: '#BA946C', accent: '#99744F' },
+            { name: 'Smoked Walnut', hex: '#684B37', accent: '#473224' }
+        ],
+        specs: ['Seats 4–6 comfortably', 'Matte water-resistant oil', 'Solid timber pedestal']
+    },
+    {
+        id: 'prod-13',
+        name: 'Wishbone Dining Chair',
+        category: 'Seating',
+        placementType: 'floor',
+        price: 295,
+        shortDesc: 'Steam-bent ash wood frame with hand-woven paper cord seat.',
+        description: 'An icon of Danish organic modernism. Lightweight, ergonomic Y-shaped backrest paired with a durable natural Danish paper cord woven seat.',
+        dimensions: 'W 55 × D 51 × H 76 cm',
+        material: 'Solid Ash Wood, Hand-Woven Paper Cord',
+        image: 'https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Natural Ash & Cord', hex: '#C7AE8E', accent: '#DFD2BC' },
+            { name: 'Espresso & Tan Cord', hex: '#4A3C33', accent: '#C8B396' }
+        ],
+        specs: ['Seat height: 45 cm', '120 meters of woven cord', 'Stackable design']
+    },
+    {
+        id: 'prod-14',
+        name: 'Linen Pendant Ceiling Light',
+        category: 'Lighting & Decor',
+        placementType: 'floor',
+        price: 210,
+        shortDesc: 'Sculptural tiered organic linen shade casting diffused warm light.',
+        description: 'Suspends effortlessly to create an inviting canopy of soft diffused light over coffee tables or dining areas.',
+        dimensions: 'Ø 55 × H 195 cm',
+        material: 'Belgian Raw Linen, Brushed Brass Canopy',
+        image: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Raw Oatmeal Linen', hex: '#DFD3C2', accent: '#B08B46' },
+            { name: 'Warm Sand Silk', hex: '#C6B399', accent: '#382E28' }
+        ],
+        specs: ['Includes E27 warm bulb', 'Adjustable braided cord', 'Glare-free diffuser']
+    },
+    {
+        id: 'prod-15',
+        name: 'Arched Wall Mirror',
+        category: 'Architecture',
+        placementType: 'wall',
+        price: 340,
+        shortDesc: 'Full-length arched mirror framed in warm brushed brass or oak.',
+        description: 'Amplifies natural room light and creates visual depth. Mounts flush onto vertical walls in AR.',
+        dimensions: 'W 75 × H 165 × D 3 cm',
+        material: 'Brushed Brass / Solid Oak Frame, Copper-Free Glass',
+        image: 'https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Aged Brass', hex: '#B08B46', accent: '#D8E3E8' },
+            { name: 'Warm Oak', hex: '#BA946C', accent: '#D8E3E8' }
+        ],
+        specs: ['Snaps to vertical wall planes', 'Safety backing film', 'Distortion-free reflection']
+    },
+    {
+        id: 'prod-16',
+        name: 'Minimalist Upholstered Bed',
+        category: 'Seating',
+        placementType: 'floor',
+        price: 1450,
+        shortDesc: 'Low-profile oak platform bed with cushioned linen headboard.',
+        description: 'Brings hotel-grade tranquility to the bedroom with a softly padded angled headboard for evening reading and solid oak corner joinery.',
+        dimensions: 'W 175 × L 215 × H 98 cm',
+        material: 'Solid White Oak, Belgian Linen Upholstery',
+        image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Warm Oat & Oak', hex: '#D6C7B2', accent: '#B08962' },
+            { name: 'Taupe Linen & Walnut', hex: '#9E8E7E', accent: '#684B37' }
+        ],
+        specs: ['Fits Queen mattress (160×200)', 'Sprung birch slats included', 'Noise-free joinery']
+    },
+    {
+        id: 'prod-17',
+        name: 'Floating Wall Shelf',
+        category: 'Architecture',
+        placementType: 'wall',
+        price: 145,
+        shortDesc: 'Slim solid oak picture ledge & display shelf with concealed brackets.',
+        description: 'Ideal for leaning framed prints, small trailing plants, and ceramics against your wall.',
+        dimensions: 'W 110 × D 16 × H 6 cm',
+        material: 'Solid European White Oak',
+        image: 'https://images.unsplash.com/photo-1595515106969-1ce29566ff1c?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Warm Natural Oak', hex: '#BA946C', accent: '#99744F' },
+            { name: 'Smoked Walnut', hex: '#684B37', accent: '#473224' }
+        ],
+        specs: ['Snaps to vertical walls', 'Concealed steel mounting', '15 kg load capacity']
+    },
+    {
+        id: 'prod-18',
+        name: 'Woven Storage Basket',
+        category: 'Tables & Storage',
+        placementType: 'floor',
+        price: 85,
+        shortDesc: 'Hand-braided natural seagrass & cotton belly basket for throws.',
+        description: 'Softens floor corners while keeping cozy wool throws, pillows, or magazines neatly organized.',
+        dimensions: 'Ø 42 × H 38 cm',
+        material: 'Natural Seagrass & Unbleached Cotton',
+        image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Natural Seagrass', hex: '#C4A77D', accent: '#DFD3C2' },
+            { name: 'Two-Tone Espresso', hex: '#9E7E5A', accent: '#4D4036' }
+        ],
+        specs: ['Handwoven by artisans', 'Reinforced carry handles', 'Flexible silhouette']
+    },
+    {
+        id: 'prod-19',
+        name: 'Abstract Canvas Wall Art',
+        category: 'Architecture',
+        placementType: 'wall',
+        price: 260,
+        shortDesc: 'Hand-painted textured plaster relief artwork in an oak floater frame.',
+        description: 'Minimalist organic arches in warm earth pigments on raw cotton canvas, framed in solid Nordic oak.',
+        dimensions: 'W 90 × H 120 × D 4 cm',
+        material: 'Textured Plaster on Cotton Canvas, Oak Frame',
+        image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Sand & Terracotta', hex: '#D8C9B4', accent: '#A96B52' },
+            { name: 'Oat & Umber', hex: '#CFC0AC', accent: '#5E4D42' }
+        ],
+        specs: ['Snaps flush to wall surface', 'Solid oak floater frame', 'Ready to hang']
+    },
+    {
+        id: 'prod-20',
+        name: 'Upholstered Ottoman Pouf',
+        category: 'Seating',
+        placementType: 'floor',
+        price: 230,
+        shortDesc: 'Plush round boucle footstool and extra casual seating.',
+        description: 'A versatile low-profile pouf with subtle piping detail and a concealed oak plinth base.',
+        dimensions: 'Ø 62 × H 40 cm',
+        material: 'Wool-Blend Boucle, Solid Oak Plinth',
+        image: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=85',
+        featured: false,
+        popular: false,
+        variants: [
+            { name: 'Warm Oatmeal Boucle', hex: '#D6C7B2', accent: '#A68260' },
+            { name: 'Caramel Wool', hex: '#B58963', accent: '#7A5B43' }
+        ],
+        specs: ['Lightweight & easy to move', 'High-density foam core', '110 kg load rating']
+    }
+];
+
+// ============================================================================
+// 2. APPLICATION STATE & STORAGE
+// ============================================================================
+let appState = {
+    activeTab: 'home',
+    selectedProductId: null,
+    recentlyViewed: ['prod-1', 'prod-2', 'prod-3'],
+    savedProducts: ['prod-1', 'prod-6', 'prod-10'],
+    savedRooms: [
+        {
+            id: 'room-default-1',
+            name: 'Nordic Morning Living Room',
+            date: 'Dec 14, 2026',
+            previewImg: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=600&q=80',
+            items: [
+                { productId: 'prod-8', x: 0, y: 0, z: 0.2, rotY: 0, scale: 1, variantIdx: 0 },
+                { productId: 'prod-1', x: 0, y: 0, z: -0.7, rotY: 0, scale: 1, variantIdx: 0 },
+                { productId: 'prod-3', x: 0, y: 0, z: 0.45, rotY: 0, scale: 1, variantIdx: 0 },
+                { productId: 'prod-2', x: 1.35, y: 0, z: 0.25, rotY: -0.65, scale: 1, variantIdx: 0 },
+                { productId: 'prod-6', x: -1.45, y: 0, z: -0.65, rotY: 0.3, scale: 1, variantIdx: 0 },
+                { productId: 'prod-9', x: 1.5, y: 0, z: -0.85, rotY: 0, scale: 1, variantIdx: 0 },
+                { productId: 'prod-10', x: 0, y: 0, z: -2.42, rotY: 0, scale: 1, variantIdx: 0 }
+            ]
+        },
+        {
+            id: 'room-default-2',
+            name: 'Minimalist Reading Corner',
+            date: 'Dec 10, 2026',
+            previewImg: 'https://images.unsplash.com/photo-1598300042247-d088f8ab3a91?auto=format&fit=crop&w=600&q=80',
+            items: [
+                { productId: 'prod-8', x: 0, y: 0, z: 0, rotY: 0, scale: 0.85, variantIdx: 1 },
+                { productId: 'prod-2', x: -0.35, y: 0, z: -0.1, rotY: 0.45, scale: 1, variantIdx: 0 },
+                { productId: 'prod-7', x: 0.45, y: 0, z: 0.1, rotY: 0, scale: 1, variantIdx: 0 },
+                { productId: 'prod-6', x: -0.85, y: 0, z: -0.55, rotY: 0, scale: 1, variantIdx: 1 },
+                { productId: 'prod-5', x: 1.25, y: 0, z: -1.1, rotY: -0.3, scale: 1, variantIdx: 0 }
+            ]
+        }
+    ]
+};
+
+// Load from localStorage if available
+function loadState() {
+    try {
+        const saved = localStorage.getItem('norde_app_state_v1');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            appState = { ...appState, ...parsed };
+        }
+    } catch (e) {
+        console.warn('Could not load saved state:', e);
+    }
+}
+
+function persistState() {
+    try {
+        localStorage.setItem('norde_app_state_v1', JSON.stringify({
+            recentlyViewed: appState.recentlyViewed,
+            savedProducts: appState.savedProducts,
+            savedRooms: appState.savedRooms
+        }));
+    } catch (e) {
+        console.warn('Could not persist state:', e);
+    }
+}
+
+function resetAllDemoData() {
+    localStorage.removeItem('norde_app_state_v1');
+    location.reload();
+}
+
+// ============================================================================
+// 3. UI RENDERING & NAVIGATION
+// ============================================================================
+function showToast(msg) {
+    const box = document.getElementById('toast-box');
+    const text = document.getElementById('toast-message');
+    text.textContent = msg;
+    box.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => {
+        box.classList.remove('show');
+    }, 2600);
+}
+
+function switchTab(tabName) {
+    appState.activeTab = tabName;
+    document.querySelectorAll('main[id^="screen-"]').forEach(el => el.classList.add('hidden'));
+    const target = document.getElementById(`screen-${tabName}`);
+    if (target) target.classList.remove('hidden');
+
+    // Sync Mobile Bottom Nav
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isTarget);
+        btn.classList.toggle('text-charcoal', isTarget);
+        btn.classList.toggle('text-taupe', !isTarget);
+    });
+
+    // Sync Desktop Top Nav
+    document.querySelectorAll('.top-nav-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-charcoal', isTarget);
+        btn.classList.toggle('font-semibold', isTarget);
+        btn.classList.toggle('text-taupe', !isTarget);
+        btn.classList.toggle('font-medium', !isTarget);
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (tabName === 'home') renderHomeScreen();
+    if (tabName === 'explore') renderCatalogue('All');
+    if (tabName === 'myroom') renderSavedRooms();
+    if (tabName === 'saved') renderSavedProducts();
+
+    lucide.createIcons();
+}
+
+function renderHomeScreen() {
+    // Featured grid cards
+    const featuredContainer = document.getElementById('home-featured-list');
+    const featuredItems = PRODUCTS.filter(p => p.featured);
+    featuredContainer.innerHTML = featuredItems.map(p => `
+        <div onclick="openProductDetail('${p.id}')" class="scandi-card cursor-pointer bg-sand/55 rounded-3xl overflow-hidden border border-oat/80 shadow-sm flex flex-col">
+            <div class="aspect-[4/3.6] bg-sand relative overflow-hidden">
+                <img src="${p.image}" onerror="this.src='https://placehold.co/500x450/E5DDD0/1C1B19?text=${encodeURIComponent(p.name)}'" alt="${p.name}" class="w-full h-full object-cover">
+                <button onclick="event.stopPropagation(); launchARStudio('${p.id}')" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-ivory/95 backdrop-blur-md text-xs font-semibold text-charcoal shadow hover:bg-charcoal hover:text-ivory transition flex items-center gap-1.5">
+                    <i data-lucide="box" class="w-3.5 h-3.5"></i>
+                    <span>View AR</span>
+                </button>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-sm font-semibold text-charcoal truncate">${p.name}</h3>
+                    <p class="text-xs text-taupe truncate mt-1">${p.material.split(',')[0]}</p>
+                </div>
+                <p class="text-base font-bold text-charcoal mt-3">$${p.price.toLocaleString()}</p>
+            </div>
+        </div>
+    `).join('');
+
+    // Popular grid
+    const popularContainer = document.getElementById('home-popular-grid');
+    const popularItems = PRODUCTS.filter(p => p.popular).slice(0, 4);
+    popularContainer.innerHTML = popularItems.map(p => `
+        <div onclick="openProductDetail('${p.id}')" class="scandi-card cursor-pointer bg-sand/55 rounded-3xl overflow-hidden border border-oat/80 shadow-sm flex items-center gap-4 p-3">
+            <div class="w-24 h-24 rounded-2xl bg-sand relative overflow-hidden shrink-0">
+                <img src="${p.image}" onerror="this.src='https://placehold.co/300x300/E5DDD0/1C1B19?text=${encodeURIComponent(p.name)}'" alt="${p.name}" class="w-full h-full object-cover">
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-sm font-semibold text-charcoal truncate">${p.name}</h3>
+                <p class="text-xs text-taupe mt-0.5">${p.dimensions.split('×')[0].trim()}</p>
+                <div class="flex items-center justify-between mt-3">
+                    <span class="text-sm font-bold text-charcoal">$${p.price.toLocaleString()}</span>
+                    <button onclick="event.stopPropagation(); launchARStudio('${p.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-ivory text-charcoal hover:bg-charcoal hover:text-ivory transition">
+                        Place AR
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    // Recently viewed
+    const recentContainer = document.getElementById('home-recent-list');
+    const recentItems = appState.recentlyViewed.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+    recentContainer.innerHTML = recentItems.map(p => `
+        <div onclick="openProductDetail('${p.id}')" class="scandi-card cursor-pointer bg-sand/55 p-3 rounded-2xl border border-oat/80 flex items-center gap-3.5">
+            <img src="${p.image}" onerror="this.src='https://placehold.co/200x200/E5DDD0/1C1B19?text=Item'" alt="${p.name}" class="w-14 h-14 rounded-xl object-cover bg-sand shrink-0">
+            <div class="flex-1 min-w-0">
+                <h4 class="text-xs font-semibold text-charcoal truncate">${p.name}</h4>
+                <p class="text-[11px] text-taupe truncate mt-0.5">${p.shortDesc}</p>
+                <span class="text-xs font-bold text-charcoal mt-1 inline-block">$${p.price.toLocaleString()}</span>
+            </div>
+            <button onclick="event.stopPropagation(); launchARStudio('${p.id}')" class="px-3 py-2 rounded-xl bg-ivory text-charcoal text-xs font-semibold hover:bg-oat transition shrink-0">
+                AR
+            </button>
+        </div>
+    `).join('');
+}
+
+function filterCatalogue(category) {
+    document.querySelectorAll('.cat-pill').forEach(btn => {
+        const match = btn.textContent.includes(category) || (category === 'Architecture' && btn.textContent.includes('Wallpaper'));
+        btn.classList.toggle('bg-charcoal', match);
+        btn.classList.toggle('text-ivory', match);
+        btn.classList.toggle('bg-sand', !match);
+        btn.classList.toggle('text-stone', !match);
+    });
+    renderCatalogue(category);
+    lucide.createIcons();
+}
+
+function renderCatalogue(category = 'All') {
+    const grid = document.getElementById('catalogue-grid');
+    const filtered = category === 'All' ? PRODUCTS : PRODUCTS.filter(p => p.category === category);
+
+    grid.innerHTML = filtered.map(p => `
+        <div onclick="openProductDetail('${p.id}')" class="scandi-card cursor-pointer bg-sand/55 rounded-3xl overflow-hidden border border-oat/80 shadow-sm flex flex-col">
+            <div class="aspect-[4/3] bg-sand relative overflow-hidden">
+                <img src="${p.image}" onerror="this.src='https://placehold.co/600x450/E5DDD0/1C1B19?text=${encodeURIComponent(p.name)}'" alt="${p.name}" class="w-full h-full object-cover">
+                ${p.placementType === 'wall' ? `
+                    <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-charcoal/80 backdrop-blur-md text-[10px] font-semibold text-ivory tracking-wide">
+                        Wall Element
+                    </span>
+                ` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="text-base font-semibold text-charcoal leading-snug">${p.name}</h3>
+                        <span class="text-base font-bold text-charcoal shrink-0">$${p.price.toLocaleString()}</span>
+                    </div>
+                    <p class="text-xs text-stone mt-1.5 leading-relaxed">${p.shortDesc}</p>
+                    
+                    <div class="mt-3 pt-3 border-t border-oat/50 space-y-1 text-[11px] text-taupe">
+                        <div class="flex justify-between">
+                            <span>Dimensions</span>
+                            <span class="text-charcoal font-medium">${p.dimensions}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Material</span>
+                            <span class="text-charcoal font-medium truncate max-w-[170px]">${p.material.split(',')[0]}</span>
+                        </div>
+                    </div>
+
+                    <!-- Colour Swatches -->
+                    <div class="mt-3 flex items-center gap-2">
+                        <span class="text-[10px] uppercase tracking-wider text-taupe">Finishes:</span>
+                        <div class="flex items-center gap-1.5">
+                            ${p.variants.map(v => `
+                                <span title="${v.name}" class="w-3.5 h-3.5 rounded-full border border-charcoal/20" style="background-color: ${v.hex}"></span>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="event.stopPropagation(); launchARStudio('${p.id}')" class="mt-4 w-full py-3 px-4 rounded-xl bg-charcoal text-ivory text-xs font-semibold hover:bg-stone transition flex items-center justify-center gap-2">
+                    <i data-lucide="box" class="w-4 h-4 text-oak"></i>
+                    <span>View in AR</span>
+                </button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ============================================================================
+// 4. PRODUCT DETAILS SCREEN
+// ============================================================================
+let selectedDetailVariantIdx = 0;
+
+function openProductDetail(productId) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!product) return;
+
+    appState.selectedProductId = productId;
+    selectedDetailVariantIdx = 0;
+
+    // Update recently viewed
+    appState.recentlyViewed = [productId, ...appState.recentlyViewed.filter(id => id !== productId)].slice(0, 4);
+    persistState();
+
+    document.querySelectorAll('main[id^="screen-"]').forEach(el => el.classList.add('hidden'));
+    document.getElementById('screen-detail').classList.remove('hidden');
+    document.getElementById('detail-category-label').textContent = product.category;
+
+    updateDetailSaveIcon();
+
+    const container = document.getElementById('detail-content');
+    container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <!-- Left Column: Large Product Imagery -->
+            <div class="lg:col-span-7">
+                <div class="rounded-[28px] overflow-hidden bg-sand aspect-[4/3.5] shadow-sm relative">
+                    <img src="${product.image}" onerror="this.src='https://placehold.co/900x780/E5DDD0/1C1B19?text=${encodeURIComponent(product.name)}'" alt="${product.name}" class="w-full h-full object-cover">
+                    ${product.placementType === 'wall' ? `
+                        <div class="absolute bottom-4 left-4 right-4 px-4 py-3 rounded-2xl bg-charcoal/85 backdrop-blur-md text-ivory text-xs flex items-center gap-2.5">
+                            <i data-lucide="info" class="w-4 h-4 text-oak shrink-0"></i>
+                            <span>Architectural wall element — snaps automatically to vertical room walls in AR.</span>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+
+            <!-- Right Column: Editorial Specifications & AR Action -->
+            <div class="lg:col-span-5 space-y-6">
+                <div>
+                    <div class="flex items-start justify-between gap-4">
+                        <h1 class="font-serif text-3xl sm:text-4xl font-medium text-charcoal leading-tight">${product.name}</h1>
+                        <span class="text-2xl sm:text-3xl font-bold text-charcoal shrink-0">$${product.price.toLocaleString()}</span>
+                    </div>
+                    <p class="text-sm text-stone mt-3.5 leading-relaxed">${product.description}</p>
+                </div>
+
+                <!-- Colour Options -->
+                <div>
+                    <div class="flex items-center justify-between mb-2.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-taupe">Colour & Finish</span>
+                        <span id="detail-variant-name" class="text-xs font-semibold text-charcoal">${product.variants[0].name}</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        ${product.variants.map((v, idx) => `
+                            <button onclick="selectDetailVariant(${idx})" class="detail-swatch-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl border ${idx === 0 ? 'border-charcoal bg-sand' : 'border-oat bg-sand/40'} transition">
+                                <span class="w-4 h-4 rounded-full border border-charcoal/20" style="background-color: ${v.hex}"></span>
+                                <span class="text-xs font-medium text-charcoal">${v.name}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Specifications Card -->
+                <div class="rounded-3xl bg-sand/70 p-5 border border-oat/80 space-y-3.5">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-taupe">Specifications</h3>
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div class="bg-ivory p-3.5 rounded-2xl">
+                            <span class="text-taupe block text-[10px] uppercase">Dimensions</span>
+                            <span class="font-semibold text-charcoal mt-1 block">${product.dimensions}</span>
+                        </div>
+                        <div class="bg-ivory p-3.5 rounded-2xl">
+                            <span class="text-taupe block text-[10px] uppercase">Placement</span>
+                            <span class="font-semibold text-charcoal mt-1 block capitalize">${product.placementType === 'wall' ? 'Wall Architectural' : 'Floor Surface'}</span>
+                        </div>
+                    </div>
+                    <div class="bg-ivory p-3.5 rounded-2xl text-xs">
+                        <span class="text-taupe block text-[10px] uppercase">Craft & Materials</span>
+                        <span class="font-semibold text-charcoal mt-1 block">${product.material}</span>
+                    </div>
+                    <ul class="space-y-2 pt-1">
+                        ${product.specs.map(s => `
+                            <li class="text-xs text-stone flex items-center gap-2.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-oak"></span>
+                                <span>${s}</span>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+
+                <!-- Primary CTA -->
+                <div class="pt-1">
+                    <button onclick="launchARStudio('${product.id}', false, selectedDetailVariantIdx)" class="w-full py-4 px-6 rounded-2xl bg-charcoal text-ivory font-semibold text-sm shadow-lg hover:bg-stone transition flex items-center justify-center gap-2.5">
+                        <i data-lucide="scan" class="w-5 h-5 text-oak"></i>
+                        <span>Place in My Room</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+
+    lucide.createIcons();
+}
+
+function selectDetailVariant(idx) {
+    selectedDetailVariantIdx = idx;
+    const product = PRODUCTS.find(p => p.id === appState.selectedProductId);
+    if (!product) return;
+    document.getElementById('detail-variant-name').textContent = product.variants[idx].name;
+    document.querySelectorAll('.detail-swatch-btn').forEach((btn, i) => {
+        btn.classList.toggle('border-charcoal', i === idx);
+        btn.classList.toggle('bg-sand', i === idx);
+        btn.classList.toggle('border-oat', i !== idx);
+        btn.classList.toggle('bg-sand/40', i !== idx);
+    });
+}
+
+function closeProductDetail() {
+    switchTab(appState.activeTab || 'home');
+}
+
+function toggleSaveCurrentProduct() {
+    const id = appState.selectedProductId;
+    if (!id) return;
+    if (appState.savedProducts.includes(id)) {
+        appState.savedProducts = appState.savedProducts.filter(item => item !== id);
+        showToast('Removed from Saved Pieces');
+    } else {
+        appState.savedProducts.push(id);
+        showToast('Saved to your Wishlist');
+    }
+    persistState();
+    updateDetailSaveIcon();
+}
+
+function updateDetailSaveIcon() {
+    const btn = document.getElementById('detail-save-btn');
+    const isSaved = appState.savedProducts.includes(appState.selectedProductId);
+    btn.innerHTML = `<i data-lucide="heart" class="w-5 h-5 ${isSaved ? 'fill-charcoal text-charcoal' : ''}"></i>`;
+    lucide.createIcons();
+}
+
+// ============================================================================
+// 5. MY ROOM & SAVED SCREENS
+// ============================================================================
+let renamingRoomId = null;
+
+function renderSavedRooms() {
+    const list = document.getElementById('saved-rooms-list');
+    if (appState.savedRooms.length === 0) {
+        list.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-2xl bg-sand/50 border border-dashed border-oat">
+                <p class="text-sm font-medium text-charcoal">No saved room layouts yet</p>
+                <p class="text-xs text-taupe mt-1">Open the AR Room Designer to arrange furniture and save your first design.</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = appState.savedRooms.map(room => `
+        <div class="bg-sand/55 rounded-3xl overflow-hidden border border-oat/80 shadow-sm">
+            <div class="aspect-[16/9] bg-sand relative overflow-hidden">
+                <img src="${room.previewImg}" onerror="this.src='https://placehold.co/600x340/E5DDD0/1C1B19?text=${encodeURIComponent(room.name)}'" alt="${room.name}" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-charcoal/65 via-transparent to-transparent"></div>
+                <div class="absolute bottom-3 left-4 right-4 flex items-end justify-between text-ivory">
+                    <div>
+                        <span class="text-[10px] uppercase tracking-widest opacity-85">${room.date} • ${room.items.length} Pieces</span>
+                        <h3 class="text-base font-semibold leading-tight mt-0.5">${room.name}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="p-3.5 flex items-center justify-between gap-2 bg-ivory/60">
+                <button onclick="reopenSavedRoom('${room.id}')" class="flex-1 py-2.5 px-4 rounded-xl bg-charcoal text-ivory text-xs font-semibold hover:bg-stone transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                    <span>Continue Editing</span>
+                </button>
+                <button onclick="openRenameModal('${room.id}')" title="Rename Room" class="p-2.5 rounded-xl bg-sand text-charcoal hover:bg-oat transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteSavedRoom('${room.id}')" title="Delete Room" class="p-2.5 rounded-xl bg-sand text-rose-700 hover:bg-rose-100 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+    lucide.createIcons();
+}
+
+function openRenameModal(roomId) {
+    renamingRoomId = roomId;
+    const room = appState.savedRooms.find(r => r.id === roomId);
+    if (!room) return;
+    document.getElementById('rename-room-input').value = room.name;
+    document.getElementById('rename-room-modal').classList.remove('hidden');
+}
+
+function closeRenameModal() {
+    renamingRoomId = null;
+    document.getElementById('rename-room-modal').classList.add('hidden');
+}
+
+function confirmRenameRoom() {
+    const val = document.getElementById('rename-room-input').value.trim();
+    if (val && renamingRoomId) {
+        const room = appState.savedRooms.find(r => r.id === renamingRoomId);
+        if (room) {
+            room.name = val;
+            persistState();
+            renderSavedRooms();
+            showToast('Room renamed');
+        }
+    }
+    closeRenameModal();
+}
+
+function deleteSavedRoom(roomId) {
+    appState.savedRooms = appState.savedRooms.filter(r => r.id !== roomId);
+    persistState();
+    renderSavedRooms();
+    showToast('Saved room deleted');
+}
+
+function renderSavedProducts() {
+    const list = document.getElementById('saved-products-list');
+    const items = appState.savedProducts.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+
+    if (items.length === 0) {
+        list.innerHTML = `
+            <div class="text-center py-12 px-4 rounded-2xl bg-sand/50 border border-dashed border-oat">
+                <p class="text-sm font-medium text-charcoal">Your wishlist is empty</p>
+                <p class="text-xs text-taupe mt-1">Tap the heart icon on any piece in the catalogue to save it here.</p>
+            </div>
+        `;
+        return;
+    }
+
+    list.innerHTML = items.map(p => `
+        <div onclick="openProductDetail('${p.id}')" class="scandi-card cursor-pointer bg-sand/55 p-3 rounded-2xl border border-oat/80 flex items-center gap-3.5">
+            <img src="${p.image}" onerror="this.src='https://placehold.co/200x200/E5DDD0/1C1B19?text=Item'" alt="${p.name}" class="w-16 h-16 rounded-xl object-cover bg-sand shrink-0">
+            <div class="flex-1 min-w-0">
+                <h3 class="text-xs font-semibold text-charcoal truncate">${p.name}</h3>
+                <p class="text-[11px] text-taupe mt-0.5">${p.dimensions}</p>
+                <p class="text-xs font-bold text-charcoal mt-1">$${p.price.toLocaleString()}</p>
+            </div>
+            <button onclick="event.stopPropagation(); launchARStudio('${p.id}')" class="px-3 py-2 rounded-xl bg-charcoal text-ivory text-[11px] font-semibold shrink-0">
+                Place AR
+            </button>
+        </div>
+    `).join('');
+}
+
+// ============================================================================
+// 6. MARKERLESS AR ROOM DESIGNER (THREE.JS + LIVE CAMERA / STUDIO SIMULATION)
+// ============================================================================
+let arEngine = {
+    initialized: false,
+    scene: null,
+    camera: null,
+    renderer: null,
+    raycaster: null,
+    floorPlane: null,
+    wallPlane: null,
+    reticle: null,
+    roomEnvironmentGroup: null,
+    placedObjects: [], // Array of { uid, productId, group, selectionRing, variantIdx, scale }
+    selectedObject: null,
+    transformMode: 'move', // 'move' | 'rotate' | 'resize'
+    historyStack: [],
+    isCameraActive: false,
+    cameraStream: null,
+    isDragging: false,
+    dragStartPointer: { x: 0, y: 0 },
+    orbitAngle: { theta: 0, phi: 0.42 },
+    cameraDistance: 4.4,
+    cameraTarget: new THREE.Vector3(0, 0.55, -0.3),
+    autoOrbit360: false,
+    spinItemTarget: null
+};
+
+function initThreeAR() {
+    if (arEngine.initialized) return;
+
+    const container = document.getElementById('ar-canvas-container');
+    const width = container.clientWidth || 380;
+    const height = container.clientHeight || 750;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 50);
+    updateARCameraPosition(camera);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Scandinavian Warm Natural Lighting
+    const hemiLight = new THREE.HemisphereLight(0xFFF3DE, 0xB8A68E, 0.92);
+    hemiLight.position.set(0, 6, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xFFE7C2, 0.88);
+    dirLight.position.set(3.5, 6, 4);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 18;
+    const d = 4.5;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.001;
+    scene.add(dirLight);
+
+    // Invisible Raycast Planes (Horizontal Floor & Vertical Back Wall for Window)
+    const floorGeo = new THREE.PlaneGeometry(14, 14);
+    const floorMat = new THREE.ShadowMaterial({ opacity: 0.18 });
+    const floorPlane = new THREE.Mesh(floorGeo, floorMat);
+    floorPlane.rotation.x = -Math.PI / 2;
+    floorPlane.receiveShadow = true;
+    scene.add(floorPlane);
+
+    const wallGeo = new THREE.PlaneGeometry(10, 5);
+    const wallMat = new THREE.MeshBasicMaterial({ visible: false });
+    const wallPlane = new THREE.Mesh(wallGeo, wallMat);
+    wallPlane.position.set(0, 2.5, -2.45);
+    scene.add(wallPlane);
+
+    // Simulated Scandinavian Studio Room (Shown when device camera isn't active or toggled)
+    const roomGroup = createScandinavianRoomBackdrop();
+    scene.add(roomGroup);
+
+    // AR Surface Detection Reticle Indicator
+    const reticleGroup = new THREE.Group();
+    const outerRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.22, 0.25, 36),
+        new THREE.MeshBasicMaterial({ color: 0xFAF8F5, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    outerRing.rotation.x = -Math.PI / 2;
+    const innerDot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.04, 20),
+        new THREE.MeshBasicMaterial({ color: 0xC4A484, side: THREE.DoubleSide })
+    );
+    innerDot.rotation.x = -Math.PI / 2;
+    innerDot.position.y = 0.002;
+    reticleGroup.add(outerRing, innerDot);
+    reticleGroup.position.set(0, 0.005, 0.5);
+    scene.add(reticleGroup);
+
+    arEngine.scene = scene;
+    arEngine.camera = camera;
+    arEngine.renderer = renderer;
+    arEngine.raycaster = new THREE.Raycaster();
+    arEngine.floorPlane = floorPlane;
+    arEngine.wallPlane = wallPlane;
+    arEngine.reticle = reticleGroup;
+    arEngine.roomEnvironmentGroup = roomGroup;
+    arEngine.initialized = true;
+
+    setupARTouchAndMouseEvents(renderer.domElement);
+    window.addEventListener('resize', onARWindowResize);
+
+    // Populate quick-place furniture strip
+    renderARFurnitureStrip();
+
+    // Start render loop
+    function animate() {
+        requestAnimationFrame(animate);
+        if (document.getElementById('ar-overlay').style.display === 'flex') {
+            // Subtle reticle pulse
+            const s = 1 + Math.sin(Date.now() * 0.004) * 0.06;
+            arEngine.reticle.scale.set(s, s, s);
+
+            // Smooth 360° room orbit tour when active
+            if (arEngine.autoOrbit360) {
+                arEngine.orbitAngle.theta += 0.008;
+                updateARCameraPosition(arEngine.camera);
+            }
+
+            // Smooth 360° spin animation for selected furniture
+            if (arEngine.spinItemTarget && arEngine.spinItemTarget.remaining > 0) {
+                const step = Math.min(0.09, arEngine.spinItemTarget.remaining);
+                arEngine.spinItemTarget.obj.group.rotation.y += step;
+                arEngine.spinItemTarget.remaining -= step;
+                if (arEngine.spinItemTarget.remaining <= 0) {
+                    arEngine.spinItemTarget = null;
+                }
+            }
+
+            arEngine.renderer.render(arEngine.scene, arEngine.camera);
+        }
+    }
+    animate();
+}
+
+function createScandinavianRoomBackdrop() {
+    const group = new THREE.Group();
+
+    // Rich Warm European Oak Parquet Floor (360° full floor)
+    const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(4.6, 48),
+        new THREE.MeshStandardMaterial({ color: 0xB8946E, roughness: 0.72, metalness: 0.06 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.002;
+    floor.receiveShadow = true;
+    group.add(floor);
+
+    // Subtle floor plank lines
+    const gridHelper = new THREE.GridHelper(6.4, 16, 0x9C7A56, 0xAA8660);
+    gridHelper.position.y = 0.001;
+    group.add(gridHelper);
+
+    // Warm Travertine Limewash Back Wall (Feature wall for Window & Wallpaper)
+    const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 3.2, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0xEDE4D5, roughness: 0.9 })
+    );
+    backWall.position.set(0, 1.6, -2.5);
+    backWall.receiveShadow = true;
+    group.add(backWall);
+
+    // Smoked Oak Skirting Baseboard
+    const baseboard = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 0.12, 0.13),
+        new THREE.MeshStandardMaterial({ color: 0x7A593B, roughness: 0.6 })
+    );
+    baseboard.position.set(0, 0.06, -2.44);
+    group.add(baseboard);
+
+    return group;
+}
+
+function updateARCameraPosition(cam) {
+    const { theta, phi } = arEngine.orbitAngle;
+    const r = arEngine.cameraDistance;
+    const target = arEngine.cameraTarget;
+    cam.position.x = target.x + r * Math.sin(theta) * Math.cos(phi);
+    cam.position.y = Math.max(0.45, target.y + r * Math.sin(phi));
+    cam.position.z = target.z + r * Math.cos(theta) * Math.cos(phi);
+    cam.lookAt(target);
+}
+
+function onARWindowResize() {
+    if (!arEngine.initialized) return;
+    const container = document.getElementById('ar-canvas-container');
+    const w = container.clientWidth;
+    const h = container.clientHeight;
+    if (w && h) {
+        arEngine.camera.aspect = w / h;
+        arEngine.camera.updateProjectionMatrix();
+        arEngine.renderer.setSize(w, h);
+    }
+}
+
+// ============================================================================
+// 7. PROCEDURAL 3D SCANDINAVIAN FURNITURE BUILDER (ALL 10 MODELS)
+// ============================================================================
+function buildFurniture3DModel(productId, variantIdx = 0) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    const variant = product.variants[variantIdx] || product.variants[0];
+    const mainColor = new THREE.Color(variant.hex);
+    const accentColor = new THREE.Color(variant.accent);
+
+    const group = new THREE.Group();
+    const matPrimary = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.78, metalness: 0.04 });
+    const matAccent = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.65, metalness: 0.08 });
+    const matOak = new THREE.MeshStandardMaterial({ color: 0xC6A682, roughness: 0.6, metalness: 0.05 });
+
+    switch (productId) {
+        case 'prod-1': { // Scandinavian 3-Seater Sofa
+            // Base frame
+            const base = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.16, 0.88), matPrimary);
+            base.position.y = 0.24;
+            base.castShadow = true;
+            base.receiveShadow = true;
+            group.add(base);
+
+            // 3 Seat Cushions
+            for (let i = -1; i <= 1; i++) {
+                const seat = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.15, 0.78), matPrimary);
+                seat.position.set(i * 0.68, 0.39, 0.04);
+                seat.castShadow = true;
+                group.add(seat);
+
+                // Back cushion
+                const backCush = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.36, 0.18), matPrimary);
+                backCush.position.set(i * 0.68, 0.62, -0.28);
+                backCush.rotation.x = -0.12;
+                backCush.castShadow = true;
+                group.add(backCush);
+            }
+
+            // Backrest frame & Armrests
+            const backFrame = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.46, 0.14), matPrimary);
+            backFrame.position.set(0, 0.52, -0.38);
+            backFrame.castShadow = true;
+            group.add(backFrame);
+
+            [-1.01, 1.01].forEach(x => {
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.38, 0.88), matPrimary);
+                arm.position.set(x, 0.48, 0);
+                arm.castShadow = true;
+                group.add(arm);
+            });
+
+            // 4 Tapered Oak Legs
+            [[-0.95, -0.35], [0.95, -0.35], [-0.95, 0.35], [0.95, 0.35]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.018, 0.18, 12), matOak);
+                leg.position.set(lx, 0.09, lz);
+                leg.castShadow = true;
+                group.add(leg);
+            });
+            break;
+        }
+
+        case 'prod-2': { // Accent Armchair (Curved Boucle)
+            const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.22, 24), matPrimary);
+            seat.position.y = 0.32;
+            seat.castShadow = true;
+            group.add(seat);
+
+            // Curved wrap-around backrest
+            const backArc = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.41, 0.41, 0.42, 24, 1, true, Math.PI * 0.65, Math.PI * 1.7),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.9, side: THREE.DoubleSide })
+            );
+            backArc.position.y = 0.52;
+            backArc.castShadow = true;
+            group.add(backArc);
+
+            // Thick rim cushion
+            const torus = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.06, 12, 24, Math.PI * 1.35), matPrimary);
+            torus.rotation.x = Math.PI / 2;
+            torus.rotation.z = Math.PI * 0.82;
+            torus.position.y = 0.72;
+            torus.castShadow = true;
+            group.add(torus);
+
+            // Oak Legs
+            [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.015, 0.22, 10), matOak);
+                leg.position.set(lx, 0.11, lz);
+                leg.castShadow = true;
+                group.add(leg);
+            });
+            break;
+        }
+
+        case 'prod-3': { // Minimalist Coffee Table
+            const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.64), matPrimary);
+            top.position.y = 0.38;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            group.add(top);
+
+            [[-0.48, -0.24], [0.48, -0.24], [-0.48, 0.24], [0.48, 0.24]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.016, 0.36, 12), matPrimary);
+                leg.position.set(lx, 0.18, lz);
+                leg.castShadow = true;
+                group.add(leg);
+            });
+            break;
+        }
+
+        case 'prod-4': { // Modern TV Console
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.34, 0.42), matPrimary);
+            body.position.y = 0.33;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            // Slatted doors front detail
+            [-0.43, 0.43].forEach(dx => {
+                const door = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.28, 0.02), matAccent);
+                door.position.set(dx, 0.33, 0.215);
+                group.add(door);
+            });
+
+            [[-0.78, -0.15], [0.78, -0.15], [-0.78, 0.15], [0.78, 0.15]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.16, 10), matOak);
+                leg.position.set(lx, 0.08, lz);
+                group.add(leg);
+            });
+            break;
+        }
+
+        case 'prod-5': { // Open Bookshelf
+            const h = 1.82;
+            [[-0.4, -0.15], [0.4, -0.15], [-0.4, 0.15], [0.4, 0.15]].forEach(([px, pz]) => {
+                const post = new THREE.Mesh(new THREE.BoxGeometry(0.03, h, 0.03), matPrimary);
+                post.position.set(px, h / 2, pz);
+                post.castShadow = true;
+                group.add(post);
+            });
+
+            for (let t = 0; t < 5; t++) {
+                const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.025, 0.33), matPrimary);
+                shelf.position.y = 0.14 + t * 0.4;
+                shelf.castShadow = true;
+                shelf.receiveShadow = true;
+                group.add(shelf);
+            }
+            // Decorative book stack & ceramic vase
+            const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.055, 0.16, 16), new THREE.MeshStandardMaterial({ color: 0xFAF8F5, roughness: 0.4 }));
+            vase.position.set(-0.18, 1.03, 0);
+            group.add(vase);
+            break;
+        }
+
+        case 'prod-6': { // Floor Lamp
+            const metalMat = new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.35, metalness: 0.7 });
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.025, 24), metalMat);
+            base.position.y = 0.0125;
+            base.castShadow = true;
+            group.add(base);
+
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 1.48, 12), metalMat);
+            pole.position.y = 0.74;
+            pole.castShadow = true;
+            group.add(pole);
+
+            const shade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 24, 1, true), metalMat);
+            shade.position.set(0.08, 1.46, 0);
+            shade.rotation.z = -0.25;
+            shade.castShadow = true;
+            group.add(shade);
+
+            const bulb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.045, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xFFE9B8 })
+            );
+            bulb.position.set(0.07, 1.41, 0);
+            group.add(bulb);
+            break;
+        }
+
+        case 'prod-7': { // Minimalist Side Table
+            const top = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.025, 28), matPrimary);
+            top.position.y = 0.51;
+            top.castShadow = true;
+            group.add(top);
+
+            const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.038, 0.49, 16), matPrimary);
+            stem.position.y = 0.25;
+            stem.castShadow = true;
+            group.add(stem);
+
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.02, 24), matPrimary);
+            foot.position.y = 0.01;
+            group.add(foot);
+            break;
+        }
+
+        case 'prod-8': { // Large Area Rug
+            const rug = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.014, 1.9), matPrimary);
+            rug.position.y = 0.007;
+            rug.receiveShadow = true;
+            group.add(rug);
+
+            const border = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.016, 1.72), matAccent);
+            border.position.y = 0.008;
+            border.receiveShadow = true;
+            group.add(border);
+            break;
+        }
+
+        case 'prod-9': { // Indoor Potted Plant
+            const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.32, 24), matPrimary);
+            pot.position.y = 0.19;
+            pot.castShadow = true;
+            group.add(pot);
+
+            const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.05, 16), matOak);
+            stand.position.y = 0.025;
+            group.add(stand);
+
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.65, 10), matOak);
+            trunk.position.y = 0.58;
+            group.add(trunk);
+
+            const leafMat = new THREE.MeshStandardMaterial({ color: variant.accent, roughness: 0.65 });
+            const clusters = [
+                [0, 0.98, 0, 0.22],
+                [-0.14, 0.85, 0.08, 0.16],
+                [0.15, 0.82, -0.07, 0.17],
+                [0.04, 0.76, 0.14, 0.15],
+                [-0.08, 0.92, -0.12, 0.15]
+            ];
+            clusters.forEach(([lx, ly, lz, rad]) => {
+                const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), leafMat);
+                foliage.position.set(lx, ly, lz);
+                foliage.castShadow = true;
+                group.add(foliage);
+            });
+            break;
+        }
+
+        case 'prod-10': { // Scandinavian Architectural Window (Floor-to-Ceiling Wall Element)
+            const w = 1.65;
+            const h = 2.25;
+            const d = 0.1;
+
+            // Outer frame
+            const topBeam = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), matPrimary);
+            topBeam.position.set(0, h - 0.035, 0);
+            const botBeam = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), matPrimary);
+            botBeam.position.set(0, 0.035, 0);
+            const leftBeam = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, d), matPrimary);
+            leftBeam.position.set(-w / 2 + 0.035, h / 2, 0);
+            const rightBeam = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, d), matPrimary);
+            rightBeam.position.set(w / 2 - 0.035, h / 2, 0);
+
+            // Nordic Mullions (Crossbars)
+            const vMullion = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, d * 0.8), matPrimary);
+            vMullion.position.set(0, h / 2, 0);
+            const hMullion1 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d * 0.8), matPrimary);
+            hMullion1.position.set(0, h * 0.35, 0);
+            const hMullion2 = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d * 0.8), matPrimary);
+            hMullion2.position.set(0, h * 0.70, 0);
+
+            // Luminous Daylight Glass Pane
+            const glass = new THREE.Mesh(
+                new THREE.PlaneGeometry(w - 0.08, h - 0.08),
+                new THREE.MeshBasicMaterial({ color: 0xE6F2F8, transparent: true, opacity: 0.75, side: THREE.DoubleSide })
+            );
+            glass.position.set(0, h / 2, 0);
+
+            group.add(topBeam, botBeam, leftBeam, rightBeam, vMullion, hMullion1, hMullion2, glass);
+            break;
+        }
+
+        case 'prod-11': { // Scandinavian Textured Wallpaper (Full Feature Wall Panel)
+            const w = 3.4;
+            const h = 2.85;
+            const backing = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, 0.025),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.92 })
+            );
+            backing.position.set(0, h / 2, 0);
+            backing.receiveShadow = true;
+            group.add(backing);
+
+            // Subtle vertical Nordic linen & timber ribs across the wallpaper
+            const stripMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.82 });
+            for (let sx = -w / 2 + 0.14; sx <= w / 2 - 0.14; sx += 0.22) {
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.035, h - 0.04, 0.035), stripMat);
+                strip.position.set(sx, h / 2, 0.008);
+                group.add(strip);
+            }
+            break;
+        }
+
+        case 'prod-12': { // Nordic Oak Dining Table
+            const top = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.045, 36), matPrimary);
+            top.position.y = 0.73;
+            top.castShadow = true;
+            top.receiveShadow = true;
+            group.add(top);
+
+            const column = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.69, 24), matPrimary);
+            column.position.y = 0.36;
+            column.castShadow = true;
+            group.add(column);
+
+            const baseFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.035, 28), matPrimary);
+            baseFoot.position.y = 0.018;
+            group.add(baseFoot);
+            break;
+        }
+
+        case 'prod-13': { // Wishbone Dining Chair
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.43), matAccent);
+            seat.position.y = 0.44;
+            seat.castShadow = true;
+            group.add(seat);
+
+            [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]].forEach(([lx, lz]) => {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.44, 10), matPrimary);
+                leg.position.set(lx, 0.22, lz);
+                leg.castShadow = true;
+                group.add(leg);
+            });
+
+            const backRail = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.018, 10, 24, Math.PI), matPrimary);
+            backRail.rotation.x = Math.PI / 2;
+            backRail.rotation.z = Math.PI;
+            backRail.position.set(0, 0.74, -0.02);
+            backRail.castShadow = true;
+            group.add(backRail);
+
+            const wishbone = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.015), matPrimary);
+            wishbone.position.set(0, 0.59, -0.21);
+            group.add(wishbone);
+            break;
+        }
+
+        case 'prod-14': { // Linen Pendant Ceiling Light
+            const cord = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.005, 0.005, 0.9, 8),
+                new THREE.MeshBasicMaterial({ color: 0x3A332D })
+            );
+            cord.position.y = 2.25;
+            group.add(cord);
+
+            const shade = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.32, 0.28, 28, 1, true),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.85, side: THREE.DoubleSide })
+            );
+            shade.position.y = 1.72;
+            shade.castShadow = true;
+            group.add(shade);
+
+            const glow = new THREE.Mesh(
+                new THREE.SphereGeometry(0.06, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xFFE8B5 })
+            );
+            glow.position.y = 1.68;
+            group.add(glow);
+            break;
+        }
+
+        case 'prod-15': { // Arched Wall Mirror
+            const w = 0.72;
+            const rectH = 1.15;
+            const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xDCE7EC, roughness: 0.12, metalness: 0.75 });
+
+            const lowerGlass = new THREE.Mesh(new THREE.BoxGeometry(w, rectH, 0.025), mirrorMat);
+            lowerGlass.position.set(0, 0.45 + rectH / 2, 0.01);
+            const archGlass = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, 0.025, 28, 1, false, 0, Math.PI), mirrorMat);
+            archGlass.rotation.z = Math.PI / 2;
+            archGlass.rotation.y = Math.PI / 2;
+            archGlass.position.set(0, 0.45 + rectH, 0.01);
+
+            const frameBack = new THREE.Mesh(new THREE.BoxGeometry(w + 0.05, rectH + 0.04, 0.02), matPrimary);
+            frameBack.position.set(0, 0.45 + rectH / 2, 0);
+            group.add(frameBack, lowerGlass, archGlass);
+            break;
+        }
+
+        case 'prod-16': { // Minimalist Upholstered Bed
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.22, 2.08), matOak);
+            frame.position.y = 0.22;
+            frame.castShadow = true;
+            group.add(frame);
+
+            const mattress = new THREE.Mesh(
+                new THREE.BoxGeometry(1.62, 0.22, 1.98),
+                new THREE.MeshStandardMaterial({ color: 0xF3ECE1, roughness: 0.85 })
+            );
+            mattress.position.y = 0.42;
+            mattress.castShadow = true;
+            group.add(mattress);
+
+            const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.76, 0.12), matPrimary);
+            headboard.position.set(0, 0.62, -0.98);
+            headboard.castShadow = true;
+            group.add(headboard);
+
+            [-0.42, 0.42].forEach(px => {
+                const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.12, 0.36), matPrimary);
+                pillow.position.set(px, 0.57, -0.72);
+                pillow.rotation.x = 0.22;
+                group.add(pillow);
+            });
+            break;
+        }
+
+        case 'prod-17': { // Floating Wall Shelf
+            const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.045, 0.18), matPrimary);
+            shelf.position.set(0, 1.35, 0.09);
+            shelf.castShadow = true;
+            group.add(shelf);
+
+            const artFrame = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.36, 0.02),
+                new THREE.MeshStandardMaterial({ color: 0xF4EDE2, roughness: 0.6 })
+            );
+            artFrame.position.set(-0.24, 1.55, 0.07);
+            artFrame.rotation.x = -0.12;
+            group.add(artFrame);
+            break;
+        }
+
+        case 'prod-18': { // Woven Storage Basket
+            const basket = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.21, 0.17, 0.36, 24),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.9 })
+            );
+            basket.position.y = 0.18;
+            basket.castShadow = true;
+            group.add(basket);
+
+            const throwBlanket = new THREE.Mesh(
+                new THREE.SphereGeometry(0.17, 16, 12),
+                new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.95 })
+            );
+            throwBlanket.position.set(0.03, 0.35, 0);
+            throwBlanket.scale.set(1, 0.6, 0.9);
+            group.add(throwBlanket);
+            break;
+        }
+
+        case 'prod-19': { // Abstract Canvas Wall Art
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.22, 0.04), matOak);
+            frame.position.set(0, 1.48, 0.02);
+            frame.castShadow = true;
+            group.add(frame);
+
+            const canvas = new THREE.Mesh(
+                new THREE.BoxGeometry(0.86, 1.16, 0.045),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.85 })
+            );
+            canvas.position.set(0, 1.48, 0.022);
+            group.add(canvas);
+
+            const archShape = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.24, 0.24, 0.048, 24, 1, false, 0, Math.PI),
+                new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.85 })
+            );
+            archShape.rotation.z = Math.PI / 2;
+            archShape.rotation.y = Math.PI / 2;
+            archShape.position.set(0, 1.38, 0.024);
+            group.add(archShape);
+            break;
+        }
+
+        case 'prod-20': { // Upholstered Ottoman Pouf
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.31, 0.31, 0.34, 28),
+                new THREE.MeshStandardMaterial({ color: mainColor, roughness: 0.88 })
+            );
+            body.position.y = 0.22;
+            body.castShadow = true;
+            group.add(body);
+
+            const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.05, 24), matOak);
+            plinth.position.y = 0.025;
+            group.add(plinth);
+            break;
+        }
+    }
+
+    return group;
+}
+
+// ============================================================================
+// 8. AR STUDIO INTERACTIONS (PLACE, MOVE, ROTATE, RESIZE, DUPLICATE, UNDO)
+// ============================================================================
+function launchARStudio(initialProductId = null, startEmpty = false, variantIdx = 0) {
+    document.getElementById('ar-overlay').style.display = 'flex';
+    initThreeAR();
+    onARWindowResize();
+    attemptActivateDeviceCamera();
+
+    if (startEmpty) {
+        clearAllARObjects();
+        showToast('New empty room canvas ready');
+    } else if (initialProductId) {
+        // Place the chosen product right in front of the reticle
+        const prod = PRODUCTS.find(p => p.id === initialProductId);
+        const pos = prod && prod.placementType === 'wall'
+            ? new THREE.Vector3(0, 0, -2.42)
+            : new THREE.Vector3(arEngine.reticle.position.x, 0, arEngine.reticle.position.z);
+        placeFurnitureInAR(initialProductId, pos, 0, 1, variantIdx);
+    } else if (arEngine.placedObjects.length === 0) {
+        // Pre-populate a tasteful starter arrangement if empty
+        placeFurnitureInAR('prod-8', new THREE.Vector3(0, 0, 0.2), 0, 1, 0, false);
+        placeFurnitureInAR('prod-1', new THREE.Vector3(0, 0, -0.65), 0, 1, 0, false);
+        placeFurnitureInAR('prod-3', new THREE.Vector3(0, 0, 0.45), 0, 1, 0, true);
+    }
+
+    lucide.createIcons();
+}
+
+function closeARStudio() {
+    document.getElementById('ar-overlay').style.display = 'none';
+    stopDeviceCamera();
+}
+
+async function attemptActivateDeviceCamera() {
+    const video = document.getElementById('ar-video-feed');
+    try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('MediaDevices API unavailable');
+        }
+
+        stopDeviceCamera();
+        let stream = null;
+
+        // 1. Prefer rear/environment camera on mobile devices
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: { ideal: 'environment' },
+                    width: { ideal: 1920 },
+                    height: { ideal: 1080 }
+                },
+                audio: false
+            });
+        } catch (prefErr) {
+            // 2. Fallback: find back/rear lens if available, otherwise use any active camera
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoInputs = devices.filter(d => d.kind === 'videoinput');
+            const backCam = videoInputs.find(d => /back|rear|environment/i.test(d.label));
+
+            if (backCam) {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { deviceId: { exact: backCam.deviceId } },
+                    audio: false
+                });
+            } else if (videoInputs.length > 0) {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { deviceId: { exact: videoInputs[0].deviceId } },
+                    audio: false
+                });
+            } else {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+        }
+
+        arEngine.cameraStream = stream;
+        video.srcObject = stream;
+        video.style.display = 'block';
+        await video.play();
+        arEngine.isCameraActive = true;
+        arEngine.roomEnvironmentGroup.visible = false;
+
+        const track = stream.getVideoTracks()[0];
+        const settings = track.getSettings ? track.getSettings() : {};
+        const isRear = settings.facingMode === 'environment';
+        document.getElementById('ar-env-label').textContent = isRear ? 'Rear AR Camera' : 'Live AR Camera';
+        document.getElementById('ar-status-text').textContent = isRear ? 'Rear Camera: Surfaces Ready' : 'Live Camera Active';
+    } catch (err) {
+        // Fallback to Warm 3D Room Studio only if camera permission is denied or unavailable
+        arEngine.isCameraActive = false;
+        video.style.display = 'none';
+        arEngine.roomEnvironmentGroup.visible = true;
+        document.getElementById('ar-env-label').textContent = '3D Room Studio';
+        document.getElementById('ar-status-text').textContent = 'Warm 3D Studio Mode';
+    }
+}
+
+function stopDeviceCamera() {
+    if (arEngine.cameraStream) {
+        arEngine.cameraStream.getTracks().forEach(t => t.stop());
+        arEngine.cameraStream = null;
+    }
+    const video = document.getElementById('ar-video-feed');
+    if (video) {
+        video.srcObject = null;
+        video.style.display = 'none';
+    }
+    arEngine.isCameraActive = false;
+}
+
+function toggleAREnvironmentMode() {
+    if (arEngine.isCameraActive) {
+        stopDeviceCamera();
+        arEngine.roomEnvironmentGroup.visible = true;
+        document.getElementById('ar-env-label').textContent = '3D Room Studio';
+        document.getElementById('ar-status-text').textContent = 'Warm 3D Studio Mode';
+        showToast('Switched to Warm 3D Studio');
+    } else {
+        attemptActivateDeviceCamera();
+        showToast('Activating Live AR Camera...');
+    }
+}
+
+function stopDeviceCamera() {
+    if (arEngine.cameraStream) {
+        arEngine.cameraStream.getTracks().forEach(t => t.stop());
+        arEngine.cameraStream = null;
+    }
+    arEngine.isCameraActive = false;
+}
+
+function toggleAREnvironmentMode() {
+    if (arEngine.isCameraActive) {
+        stopDeviceCamera();
+        arEngine.roomEnvironmentGroup.visible = true;
+        document.getElementById('ar-env-label').textContent = '3D Room Studio';
+        document.getElementById('ar-status-text').textContent = 'Warm 3D Studio Mode';
+        showToast('Switched to Warm 3D Studio');
+    } else {
+        attemptActivateDeviceCamera();
+        showToast('Activating Rear AR Camera...');
+    }
+}
+
+function renderARFurnitureStrip() {
+    const strip = document.getElementById('ar-furniture-strip');
+    strip.innerHTML = PRODUCTS.map(p => `
+        <button onclick="quickPlaceFromStrip('${p.id}')" class="shrink-0 w-24 bg-sand/80 hover:bg-oat p-2 rounded-2xl border border-oat text-left transition flex flex-col">
+            <div class="w-full aspect-square rounded-xl overflow-hidden bg-white relative">
+                <img src="${p.image}" onerror="this.src='https://placehold.co/150x150/E5DDD0/1C1B19?text=Item'" alt="${p.name}" class="w-full h-full object-cover">
+                ${p.placementType === 'wall' ? `<span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-charcoal text-[8px] font-semibold text-ivory">Wall</span>` : ''}
+            </div>
+            <span class="text-[11px] font-semibold text-charcoal truncate mt-1.5 w-full">${p.name}</span>
+            <span class="text-[10px] text-taupe">$${p.price}</span>
+        </button>
+    `).join('');
+}
+
+function toggleARFurnitureDrawer(open) {
+    const drawer = document.getElementById('ar-drawer-panel');
+    const trigger = document.getElementById('ar-drawer-trigger-wrap');
+    if (open) {
+        selectARObject(null); // Hide edit toolbar when browsing catalogue
+        drawer.classList.remove('hidden');
+        trigger.classList.add('hidden');
+    } else {
+        drawer.classList.add('hidden');
+        trigger.classList.remove('hidden');
+    }
+}
+
+function quickPlaceFromStrip(productId) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!product) return;
+
+    let pos;
+    if (product.placementType === 'wall') {
+        if (product.id === 'prod-11') {
+            // Place wallpaper slightly behind wall items (-2.44) so windows/mirrors sit cleanly on top of it
+            pos = new THREE.Vector3(0, 0, -2.44);
+            showToast('Wallpaper applied to wall plane');
+        } else {
+            // Snap wall items (Window, Mirror, Shelf, Wall Art) against back wall with horizontal offset
+            const existingWallItems = arEngine.placedObjects.filter(o => {
+                const p = PRODUCTS.find(item => item.id === o.productId);
+                return p && p.placementType === 'wall' && p.id !== 'prod-11';
+            }).length;
+            const offsets = [0, -1.55, 1.55, -0.8, 0.8];
+            const offsetX = offsets[existingWallItems % offsets.length];
+            pos = new THREE.Vector3(offsetX, 0, -2.41);
+            showToast(`${product.name} snapped to wall plane`);
+        }
+    } else {
+        // Place near reticle with slight jitter so stacked items don't overlap identically
+        const jitterX = (Math.random() - 0.5) * 0.35;
+        const jitterZ = (Math.random() - 0.5) * 0.35;
+        pos = new THREE.Vector3(arEngine.reticle.position.x + jitterX, 0, arEngine.reticle.position.z + jitterZ);
+        showToast(`Placed ${product.name}`);
+    }
+
+    placeFurnitureInAR(productId, pos, 0, 1, 0, true);
+    toggleARFurnitureDrawer(false);
+}
+
+function placeFurnitureInAR(productId, position, rotY = 0, scale = 1, variantIdx = 0, recordHistory = true) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!product) return null;
+
+    if (recordHistory) pushARHistory();
+
+    const modelGroup = buildFurniture3DModel(productId, variantIdx);
+    const uid = 'ar-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+    modelGroup.userData.arUid = uid;
+    modelGroup.position.copy(position);
+    modelGroup.rotation.y = rotY;
+    modelGroup.scale.set(scale, scale, scale);
+
+    // Subtle Golden Selection Outline Ring
+    const box = new THREE.Box3().setFromObject(modelGroup);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const radius = Math.max(size.x, size.z) * 0.56 + 0.08;
+
+    const ringGeo = new THREE.RingGeometry(radius, radius + 0.035, 48);
+    const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xC4A484,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.92
+    });
+    const selectionRing = new THREE.Mesh(ringGeo, ringMat);
+    selectionRing.rotation.x = -Math.PI / 2;
+    selectionRing.position.y = 0.012;
+    selectionRing.visible = false;
+    modelGroup.add(selectionRing);
+
+    arEngine.scene.add(modelGroup);
+
+    const record = {
+        uid,
+        productId,
+        group: modelGroup,
+        selectionRing,
+        variantIdx,
+        scale
+    };
+    arEngine.placedObjects.push(record);
+    updateARItemCount();
+    selectARObject(record);
+    return record;
+}
+
+function updateARItemCount() {
+    const count = arEngine.placedObjects.length;
+    const label = `${count} ${count === 1 ? 'item' : 'items'} placed`;
+    const countEl = document.getElementById('ar-item-count');
+    const badgeEl = document.getElementById('ar-trigger-badge');
+    if (countEl) countEl.textContent = label;
+    if (badgeEl) badgeEl.textContent = count;
+}
+
+function selectARObject(record) {
+    arEngine.placedObjects.forEach(o => {
+        if (o.selectionRing) o.selectionRing.visible = false;
+    });
+
+    arEngine.selectedObject = record;
+    const panel = document.getElementById('ar-customise-panel');
+    const hint = document.getElementById('ar-placement-hint');
+
+    if (!record) {
+        panel.classList.add('hidden');
+        hint.textContent = 'Tap floor anchor or select an item to edit';
+        return;
+    }
+
+    // Close catalogue drawer when editing an object so screen stays clean
+    document.getElementById('ar-drawer-panel').classList.add('hidden');
+    document.getElementById('ar-drawer-trigger-wrap').classList.remove('hidden');
+
+    if (record.selectionRing) record.selectionRing.visible = true;
+    panel.classList.remove('hidden');
+
+    const product = PRODUCTS.find(p => p.id === record.productId);
+    document.getElementById('ar-selected-name').textContent = product.name;
+    document.getElementById('ar-selected-scale').textContent = `${Math.round(record.scale * 100)}%`;
+
+    updateARHintForMode();
+
+    const swatchBox = document.getElementById('ar-variant-swatches');
+    swatchBox.innerHTML = product.variants.map((v, idx) => `
+        <button onclick="changeSelectedARVariant(${idx})" title="${v.name}"
+                class="w-5 h-5 rounded-full border-2 ${idx === record.variantIdx ? 'border-oak scale-110' : 'border-white/60'} transition"
+                style="background-color: ${v.hex}">
+        </button>
+    `).join('');
+    lucide.createIcons();
+}
+
+function changeSelectedARVariant(variantIdx) {
+    const obj = arEngine.selectedObject;
+    if (!obj) return;
+    pushARHistory();
+
+    const pos = obj.group.position.clone();
+    const rotY = obj.group.rotation.y;
+    const scale = obj.scale;
+    const productId = obj.productId;
+
+    arEngine.scene.remove(obj.group);
+    arEngine.placedObjects = arEngine.placedObjects.filter(o => o.uid !== obj.uid);
+
+    placeFurnitureInAR(productId, pos, rotY, scale, variantIdx, false);
+}
+
+function setARTransformMode(mode) {
+    arEngine.transformMode = mode;
+    document.querySelectorAll('.ar-tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === mode;
+        btn.classList.toggle('active', active);
+        btn.classList.toggle('bg-ivory', active);
+        btn.classList.toggle('text-charcoal', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('text-ivory/85', !active);
+        btn.classList.toggle('font-medium', !active);
+    });
+    updateARHintForMode();
+}
+
+function updateARHintForMode() {
+    const hint = document.getElementById('ar-placement-hint');
+    if (!arEngine.selectedObject) {
+        hint.textContent = 'Drag anywhere to orbit 360° or tap an item to edit';
+        return;
+    }
+    if (arEngine.transformMode === 'move') {
+        hint.textContent = 'Drag selected furniture to reposition';
+    } else if (arEngine.transformMode === 'rotate') {
+        hint.textContent = 'Drag left or right to rotate 360°';
+    } else if (arEngine.transformMode === 'resize') {
+        hint.textContent = 'Drag up or down to resize proportions';
+    }
+}
+
+function spinSelected360() {
+    const obj = arEngine.selectedObject;
+    if (!obj) {
+        showToast('Select a furniture item first');
+        return;
+    }
+    pushARHistory();
+    arEngine.spinItemTarget = { obj, remaining: Math.PI * 2 };
+    showToast('Rotating 360°');
+}
+
+function toggleRoom360Orbit() {
+    arEngine.autoOrbit360 = !arEngine.autoOrbit360;
+    const btn = document.getElementById('ar-room-360-btn');
+    if (arEngine.autoOrbit360) {
+        btn.classList.add('bg-ivory', 'text-charcoal');
+        btn.classList.remove('bg-charcoal/85', 'text-ivory');
+        showToast('360° Room Orbit Active');
+    } else {
+        btn.classList.remove('bg-ivory', 'text-charcoal');
+        btn.classList.add('bg-charcoal/85', 'text-ivory');
+        showToast('360° Orbit Paused');
+    }
+}
+
+function duplicateSelectedARObject() {
+    const obj = arEngine.selectedObject;
+    if (!obj) {
+        showToast('Select a furniture item first');
+        return;
+    }
+    const product = PRODUCTS.find(p => p.id === obj.productId);
+    const offset = product && product.placementType === 'wall'
+        ? new THREE.Vector3(0.85, 0, 0)
+        : new THREE.Vector3(0.45, 0, 0.35);
+    const newPos = obj.group.position.clone().add(offset);
+    placeFurnitureInAR(obj.productId, newPos, obj.group.rotation.y, obj.scale, obj.variantIdx, true);
+    showToast(`Duplicated ${product.name}`);
+}
+
+function deleteSelectedARObject() {
+    const obj = arEngine.selectedObject;
+    if (!obj) {
+        showToast('Select a furniture item to remove');
+        return;
+    }
+    pushARHistory();
+    arEngine.scene.remove(obj.group);
+    arEngine.placedObjects = arEngine.placedObjects.filter(o => o.uid !== obj.uid);
+    selectARObject(null);
+    updateARItemCount();
+    showToast('Item removed from room');
+}
+
+function pushARHistory() {
+    const snapshot = arEngine.placedObjects.map(o => ({
+        productId: o.productId,
+        x: o.group.position.x,
+        y: o.group.position.y,
+        z: o.group.position.z,
+        rotY: o.group.rotation.y,
+        scale: o.scale,
+        variantIdx: o.variantIdx
+    }));
+    arEngine.historyStack.push(snapshot);
+    if (arEngine.historyStack.length > 20) arEngine.historyStack.shift();
+}
+
+function undoARAction() {
+    if (arEngine.historyStack.length === 0) {
+        showToast('Nothing to undo');
+        return;
+    }
+    const prevSnapshot = arEngine.historyStack.pop();
+    restoreARSnapshot(prevSnapshot);
+    showToast('Undid last action');
+}
+
+function clearAllARObjects() {
+    arEngine.placedObjects.forEach(o => arEngine.scene.remove(o.group));
+    arEngine.placedObjects = [];
+    selectARObject(null);
+    updateARItemCount();
+}
+
+function resetARRoom() {
+    if (arEngine.placedObjects.length === 0) return;
+    pushARHistory();
+    clearAllARObjects();
+    showToast('Room cleared');
+}
+
+function restoreARSnapshot(snapshotItems) {
+    clearAllARObjects();
+    snapshotItems.forEach(item => {
+        placeFurnitureInAR(
+            item.productId,
+            new THREE.Vector3(item.x, item.y, item.z),
+            item.rotY,
+            item.scale,
+            item.variantIdx,
+            false
+        );
+    });
+    selectARObject(null);
+}
+
+// ============================================================================
+// 9. POINTER RAYCASTING FOR SELECTION, DRAGGING & CAMERA ORBIT
+// ============================================================================
+function setupARTouchAndMouseEvents(domElement) {
+    let pointerDownPos = { x: 0, y: 0 };
+    let isOrbiting = false;
+    let isManipulatingObject = false;
+
+    function getNormalizedCoords(clientX, clientY) {
+        const rect = domElement.getBoundingClientRect();
+        return new THREE.Vector2(
+            ((clientX - rect.left) / rect.width) * 2 - 1,
+            -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+    }
+
+    function onPointerDown(clientX, clientY) {
+        pointerDownPos = { x: clientX, y: clientY };
+        arEngine.dragStartPointer = { x: clientX, y: clientY };
+
+        const ndc = getNormalizedCoords(clientX, clientY);
+        arEngine.raycaster.setFromCamera(ndc, arEngine.camera);
+
+        // Check if user tapped an existing placed furniture item
+        const meshes = arEngine.placedObjects.map(o => o.group);
+        const hits = arEngine.raycaster.intersectObjects(meshes, true);
+
+        if (hits.length > 0) {
+            let hitObj = hits[0].object;
+            while (hitObj && !hitObj.userData.arUid) {
+                hitObj = hitObj.parent;
+            }
+            if (hitObj && hitObj.userData.arUid) {
+                const found = arEngine.placedObjects.find(o => o.uid === hitObj.userData.arUid);
+                if (found) {
+                    selectARObject(found);
+                    isManipulatingObject = true;
+                    pushARHistory();
+                    return;
+                }
+            }
+        }
+
+        // Otherwise, prepare camera orbit
+        isOrbiting = true;
+    }
+
+    function onPointerMove(clientX, clientY) {
+        const dx = clientX - arEngine.dragStartPointer.x;
+        const dy = clientY - arEngine.dragStartPointer.y;
+        arEngine.dragStartPointer = { x: clientX, y: clientY };
+
+        if (isManipulatingObject && arEngine.selectedObject) {
+            const obj = arEngine.selectedObject;
+            const product = PRODUCTS.find(p => p.id === obj.productId);
+
+            if (arEngine.transformMode === 'move') {
+                const ndc = getNormalizedCoords(clientX, clientY);
+                arEngine.raycaster.setFromCamera(ndc, arEngine.camera);
+
+                if (product && product.placementType === 'wall') {
+                    // Slide horizontally along wall plane
+                    const wallHits = arEngine.raycaster.intersectObject(arEngine.wallPlane);
+                    if (wallHits.length > 0) {
+                        const clampedX = Math.max(-2.6, Math.min(2.6, wallHits[0].point.x));
+                        obj.group.position.x = clampedX;
+                        obj.group.position.z = product.id === 'prod-11' ? -2.44 : -2.41;
+                    }
+                } else {
+                    // Slide across horizontal floor plane
+                    const floorHits = arEngine.raycaster.intersectObject(arEngine.floorPlane);
+                    if (floorHits.length > 0) {
+                        const pt = floorHits[0].point;
+                        obj.group.position.x = Math.max(-3.1, Math.min(3.1, pt.x));
+                        obj.group.position.z = Math.max(-2.1, Math.min(2.8, pt.z));
+                        arEngine.reticle.position.set(obj.group.position.x, 0.005, obj.group.position.z);
+                    }
+                }
+            } else if (arEngine.transformMode === 'rotate') {
+                // Full 360° free rotation for any selected item
+                obj.group.rotation.y += dx * 0.018;
+            } else if (arEngine.transformMode === 'resize') {
+                const deltaScale = -dy * 0.004;
+                const nextScale = Math.max(0.65, Math.min(1.45, obj.scale + deltaScale));
+                obj.scale = nextScale;
+                obj.group.scale.set(nextScale, nextScale, nextScale);
+                document.getElementById('ar-selected-scale').textContent = `${Math.round(nextScale * 100)}%`;
+            }
+        } else if (isOrbiting) {
+            arEngine.autoOrbit360 = false;
+            arEngine.orbitAngle.theta -= dx * 0.009;
+            arEngine.orbitAngle.phi = Math.max(0.15, Math.min(1.25, arEngine.orbitAngle.phi + dy * 0.006));
+            updateARCameraPosition(arEngine.camera);
+        }
+    }
+
+    function onPointerUp(clientX, clientY) {
+        const dist = Math.hypot(clientX - pointerDownPos.x, clientY - pointerDownPos.y);
+
+        // If user performed a clean tap (not drag) on empty floor surface, move reticle there
+        if (dist < 6 && !isManipulatingObject) {
+            const ndc = getNormalizedCoords(clientX, clientY);
+            arEngine.raycaster.setFromCamera(ndc, arEngine.camera);
+            const floorHits = arEngine.raycaster.intersectObject(arEngine.floorPlane);
+            if (floorHits.length > 0) {
+                const pt = floorHits[0].point;
+                arEngine.reticle.position.set(
+                    Math.max(-2.8, Math.min(2.8, pt.x)),
+                    0.005,
+                    Math.max(-2.0, Math.min(2.5, pt.z))
+                );
+                selectARObject(null);
+                showToast('Surface anchor updated');
+            }
+        }
+
+        isOrbiting = false;
+        isManipulatingObject = false;
+    }
+
+    // Mouse Events
+    domElement.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => {
+        if (isOrbiting || isManipulatingObject) onPointerMove(e.clientX, e.clientY);
+    });
+    window.addEventListener('mouseup', e => {
+        if (isOrbiting || isManipulatingObject) onPointerUp(e.clientX, e.clientY);
+    });
+
+    // Touch Events
+    domElement.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+            onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+
+    domElement.addEventListener('touchmove', e => {
+        if (e.touches.length === 1 && (isOrbiting || isManipulatingObject)) {
+            onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+
+    domElement.addEventListener('touchend', e => {
+        if (e.changedTouches.length === 1) {
+            onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+        }
+    });
+}
+
+// ============================================================================
+// 10. SAVING & REOPENING ROOM DESIGNS
+// ============================================================================
+function openSaveRoomModal() {
+    if (arEngine.placedObjects.length === 0) {
+        showToast('Place at least one item before saving');
+        return;
+    }
+    document.getElementById('save-room-name-input').value = '';
+    document.getElementById('ar-save-modal').classList.remove('hidden');
+}
+
+function closeSaveRoomModal() {
+    document.getElementById('ar-save-modal').classList.add('hidden');
+}
+
+function confirmSaveRoom() {
+    const rawName = document.getElementById('save-room-name-input').value.trim();
+    const roomName = rawName || `NORDE Living Room #${appState.savedRooms.length + 1}`;
+
+    const serializedItems = arEngine.placedObjects.map(o => ({
+        productId: o.productId,
+        x: Number(o.group.position.x.toFixed(3)),
+        y: Number(o.group.position.y.toFixed(3)),
+        z: Number(o.group.position.z.toFixed(3)),
+        rotY: Number(o.group.rotation.y.toFixed(3)),
+        scale: Number(o.scale.toFixed(2)),
+        variantIdx: o.variantIdx
+    }));
+
+    // Pick cover image from first placed furniture item
+    const firstProd = PRODUCTS.find(p => p.id === serializedItems[0].productId);
+    const previewImg = firstProd ? firstProd.image : 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=600&q=80';
+
+    const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    appState.savedRooms.unshift({
+        id: 'room-' + Date.now(),
+        name: roomName,
+        date: today,
+        previewImg,
+        items: serializedItems
+    });
+
+    persistState();
+    closeSaveRoomModal();
+    showToast(`Saved "${roomName}" to My Room`);
+}
+
+function reopenSavedRoom(roomId) {
+    const room = appState.savedRooms.find(r => r.id === roomId);
+    if (!room) return;
+
+    document.getElementById('ar-overlay').style.display = 'flex';
+    initThreeAR();
+    onARWindowResize();
+    attemptActivateDeviceCamera();
+
+    restoreARSnapshot(room.items);
+    arEngine.historyStack = [];
+    showToast(`Loaded "${room.name}"`);
+    lucide.createIcons();
+}
+
+// ============================================================================
+// 11. BOOTSTRAP APPLICATION ON WINDOW LOAD
+// ============================================================================
+window.onload = function () {
+    loadState();
+    renderHomeScreen();
+    lucide.createIcons();
+};
+</script>
+</body>
+</html>
